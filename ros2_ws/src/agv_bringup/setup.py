@@ -14,14 +14,10 @@ setup(
         (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py')),
         (os.path.join('share', package_name, 'config'), glob('config/*.yaml')),
     ],
-    install_requires=['setuptools', 'numpy', 'pymodbus>=3.6,<3.7'],
+    install_requires=['setuptools'],
     zip_safe=True,
     maintainer='rishmika',
     maintainer_email='rish2001wijewardhana@gmail.com',
     description='Real-robot startup scaffold and hardware configuration',
     license='TODO: License declaration',
-    extras_require={'test': ['pytest']},
-    entry_points={'console_scripts': [
-        'motor_node = agv_bringup.motor_node:main',
-    ]},
 )

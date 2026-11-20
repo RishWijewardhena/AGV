@@ -71,7 +71,7 @@ merges the fixed-joint links into `base_link` and keeps their names as frames.
 
 `config/geometry.yaml` is read by the xacro and, through `geometry.node_params()`, by the
 launch files, which pass it to `wheel_odometry`, `obstacle_stop`, `gazebo_mts160` and
-`motor_node`. Those nodes have no geometry defaults, so a missing value fails at start-up
+the `zlac8015d` motor driver. Those nodes have no geometry defaults, so a missing value fails at start-up
 instead of silently using a wrong one. Change a dimension only in `geometry.yaml`.
 
 ## Meshes
