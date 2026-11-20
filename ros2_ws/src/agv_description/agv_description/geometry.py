@@ -17,7 +17,8 @@ def node_params(geometry):
     """Parameters for each node that needs the robot's geometry, by node name."""
     return {
         'wheel_odometry': {'wheel_diameter': 2 * geometry['wheel_radius'],
-                           'track_width': geometry['wheel_separation']},
+                           'track_width': geometry['wheel_separation'],
+                           'counts_per_rev': geometry['wheel_counts_per_rev']},
         'gazebo_mts160': {'mts160_x': geometry['mts160'][0]},
         'obstacle_stop': {'lidar_x': geometry['lidar'][0], 'bumper_x': geometry['bumper_x']},
         'motor_node': {'wheel_radius': geometry['wheel_radius'],
