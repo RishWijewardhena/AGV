@@ -52,6 +52,22 @@ Real ultrasonic, IMU and MTS160 drivers are not launched here yet. Without range
 describes. The follower also needs the work listed in `../agv_control/README.md` before real
 station missions.
 
+## Sensor checks (I2C, no ROS)
+
+`scripts/` has bench checks for the sensors on the Pi's I2C bus 1. They talk to the bus directly
+with `smbus2` (installed by `rosdep`), so stop any node that uses the same sensors first. From
+`ros2_ws`:
+
+| Script | Sensor | What to check |
+|---|---|---|
+| `python3 src/agv_bringup/scripts/check_ultrasonic.py [corner ...]` | 4× URM09, 0x11–0x14 | Cover each sensor: only its reading drops. Flat target at 20, 50, 100 cm within 1–2 cm. A missing sensor shows `no reply`. |
+| `python3 src/agv_bringup/scripts/check_imu.py` | BMI160, 0x69 | Still for 2 s: gyro offsets within ±3 °/s, gravity about 1.00 g. Then a 90° left turn by hand reads about +90°. |
+| `python3 src/agv_bringup/scripts/check_battery.py` | ADS1115, 0x48 | The battery voltage matches a multimeter (A0 × 11, the 100 kΩ / 10 kΩ divider). |
+
+The corners are front_left 0x11, front_right 0x12, rear_left 0x13 and rear_right 0x14. The
+ultrasonics are triggered one at a time, so they never hear each other. `i2cdetect -y 1` should
+show 11 12 13 14 48 69. BMI160 registers and scales come from `docs/bmi160_datasheet.pdf`.
+
 ## Tests
 
 The driver tests are in `../zlac8015d_driver/test`. Hardware behaviour, braking distances and
