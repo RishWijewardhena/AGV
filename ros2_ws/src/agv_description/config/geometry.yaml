@@ -4,6 +4,7 @@
 
 wheel_radius: 0.0655        # 131 mm hub motors (datasheet, measured)
 wheel_separation: 0.3744    # drive-wheel centres (CAD, confirmed)
+wheel_counts_per_rev: 16384 # encoder counts per wheel turn: 4096-line encoder (datasheet) x 4
 
 # Sensor frames [x, y, z, yaw]
 mts160: [0.30, 0.0, 0.038, 0.0]       # housing centre in the CAD, sensing face 38 mm up

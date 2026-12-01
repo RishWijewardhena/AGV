@@ -1,0 +1,15 @@
+# ZLAC8015D settings for this AGV. wheel_radius, wheel_separation and counts_per_rev come
+# from agv_description/config/geometry.yaml; launch/driver.launch.py adds them.
+zlac8015d:
+  ros__parameters:
+    port: /dev/zlac         # udev name (README); the bench scripts used /dev/ttyACM0
+    baudrate: 115200        # driver default (register 0x2002)
+    node_id: 1              # driver default (register 0x2001)
+    left_direction: 1       # +1 or -1, measured with the wheels lifted (README)
+    right_direction: -1     # mirrored mount: -100 r/min turns the right wheel forward
+    max_rpm: 30             # commissioning limit: 10 r/min = 0.069 m/s on 131 mm wheels
+    command_timeout: 0.3    # s without a fresh cmd_vel -> zero speed
+    rate: 50.0              # cycles per second
+    accel_ms: 500           # driver ramps: ms from 0 to 1000 r/min
+    decel_ms: 500
+    comm_timeout_ms: 500    # driver stops the motors if this node is silent this long

@@ -18,7 +18,7 @@ class WheelOdometryNode(Node):
         super().__init__('wheel_odometry_node')
         self.declare_parameter('wheel_diameter', Parameter.Type.DOUBLE)  # from agv_description geometry
         self.declare_parameter('track_width', Parameter.Type.DOUBLE)
-        self.declare_parameter('counts_per_rev', 4096)
+        self.declare_parameter('counts_per_rev', Parameter.Type.INTEGER)
         self.declare_parameter('left_joint','left_wheel_joint')
         self.declare_parameter('right_joint','right_wheel_joint')
         self.declare_parameter('publish_tf', True)   # odom -> base_link

@@ -1,7 +1,7 @@
 """Real-robot startup; motor hardware is explicitly opt-in."""
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, LogInfo
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, LogInfo
 from launch.conditions import IfCondition
 from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -16,18 +16,22 @@ def generate_launch_description():
     xacro_file = PathJoinSubstitution([FindPackageShare('agv_description'), 'urdf', 'agv.urdf.xacro'])
     description = ParameterValue(Command(['xacro "', xacro_file, '"']), value_type=str)
     geometry = node_params(load())
+    motors = PathJoinSubstitution(
+        [FindPackageShare('zlac8015d_driver'), 'launch', 'driver.launch.py'])
     return LaunchDescription([
         DeclareLaunchArgument('enable_motors', default_value='false',
-                              description='Open the motor port; requires commissioned robot.yaml'),
+                              description='Start the ZLAC8015D driver; requires a commissioned '
+                                          'zlac8015d_driver/config/zlac8015d.yaml'),
         DeclareLaunchArgument('enable_follower', default_value='false',
                               description='Enable only after hardware commissioning'),
         DeclareLaunchArgument('targets', default_value='[]',
                               description='Station targets from the configured real-site route map'),
-        LogInfo(msg='Motors and follower are disabled by default. Real I2C ultrasonic and '
+        LogInfo(msg='Motors and follower are disabled by default. Real I2C ultrasonic, IMU and '
                     'MTS160 drivers are not launched here yet.'),
-        Node(package='agv_bringup', executable='motor_node', output='screen',
-             condition=IfCondition(LaunchConfiguration('enable_motors')),
-             parameters=[config, geometry['motor_node'], {'enable_motors': True}]),
+        IncludeLaunchDescription(motors,
+                                 condition=IfCondition(LaunchConfiguration('enable_motors'))),
+        Node(package='agv_control', executable='wheel_odometry', name='wheel_odometry',
+             output='screen', parameters=[geometry['wheel_odometry']]),
         Node(package='robot_state_publisher', executable='robot_state_publisher', output='screen',
              parameters=[{'robot_description': description}]),
         Node(package='agv_control', executable='obstacle_stop', output='screen',
