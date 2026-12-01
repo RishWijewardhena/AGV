@@ -75,19 +75,22 @@ Python, so the venv is not involved.
 
 ## Stable port name
 
-USB serial adapters can change numbers between boots. With only the motor adapter plugged in:
+USB serial adapters can change numbers between boots. On each computer (laptop and Pi), with the
+motor adapter plugged in, run:
 
 ```bash
-udevadm info -a -n /dev/ttyACM0 | grep -E 'idVendor|idProduct|serial' | head -3
+sudo src/zlac8015d_driver/scripts/install_udev_rule.sh              # adapter on /dev/ttyACM0
+sudo src/zlac8015d_driver/scripts/install_udev_rule.sh /dev/ttyACM1 # or name its port
 ```
 
-Put the values in `/etc/udev/rules.d/99-zlac8015d.rules`:
+It checks that the port is the motor adapter (WCH CH343, `1a86:55d3`), reads its serial number and
+writes `/etc/udev/rules.d/99-zlac8015d.rules`, which matches this adapter only:
 
 ```
-SUBSYSTEM=="tty", ATTRS{idVendor}=="xxxx", ATTRS{idProduct}=="yyyy", ATTRS{serial}=="zzzz", SYMLINK+="zlac"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="<serial>", SYMLINK+="zlac"
 ```
 
-Then run `sudo udevadm control --reload && sudo udevadm trigger` and check `ls -l /dev/zlac`.
+Then it checks that `/dev/zlac` points to the adapter. After replacing the adapter, run it again.
 Bench scripts and this node must never have the port open at the same time.
 
 ## Bench commissioning (wheels lifted, emergency stop at hand)
