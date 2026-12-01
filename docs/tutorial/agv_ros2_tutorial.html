@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AGV Simulation Workbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column, like a workshop manual; each part is a numbered chapter
+   (the order is the order we built things), each question a fold-out card. */
+:root {
+  --bg: #f6f6f2;          /* concrete floor */
+  --surface: #ffffff;
+  --fg: #1d2126;
+  --muted: #5d636b;
+  --line: #d9dbd5;
+  --tape: #e2a900;        /* magnetic tape yellow */
+  --tape-ink: #6b4f00;    /* tape colour readable as text on light */
+  --code-bg: #eceee8;
+  --ok: #2f7d4f;
+  --marker: #c2372b;      /* Navicode marker red */
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.6rem;
+  --step-3: 2.4rem;
+  --step-4: 3.4rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15181b; --surface: #1d2125; --fg: #e6e7e3; --muted: #9aa0a6; --line: #30353a;
+    --tape: #f2bd1d; --tape-ink: #f2bd1d; --code-bg: #24292e; --ok: #5cc287; --marker: #ec6a5e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15181b; --surface: #1d2125; --fg: #e6e7e3; --muted: #9aa0a6; --line: #30353a;
+  --tape: #f2bd1d; --tape-ink: #f2bd1d; --code-bg: #24292e; --ok: #5cc287; --marker: #ec6a5e;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 var(--step-0)/1.6 var(--body);
+}
+.wrap {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 3rem;
+}
+h1, h2, h3 { font-family: var(--display); line-height: 1.05; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-4); font-weight: 700; letter-spacing: 0.01em; }
+h2 { font-size: var(--step-3); font-weight: 700; }
+h3 { font-size: var(--step-1); font-family: var(--body); font-weight: 600; line-height: 1.35; }
+p { margin: 0; }
+a { color: var(--tape-ink); text-underline-offset: 2px; }
+code, pre { font-family: var(--mono); font-size: 0.9em; }
+code { background: var(--code-bg); padding: 0.05em 0.35em; border-radius: 3px; overflow-wrap: anywhere; }
+pre {
+  background: var(--code-bg);
+  padding: 0.8rem 1rem;
+  border-radius: 4px;
+  overflow-x: auto;
+  margin: 0;
+  line-height: 1.45;
+}
+pre code { background: none; padding: 0; }
+.label {
+  font: 500 var(--step--1)/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* header: a strip of tape with a Navicode marker beside it */
+header { display: grid; gap: 1rem; }
+.tape-strip { position: relative; height: 14px; background: var(--tape); border-radius: 2px; }
+.tape-strip::after {
+  content: ""; position: absolute; right: 18%; top: 22px;
+  width: 26px; height: 26px; background: var(--marker); border-radius: 2px;
+}
+header .lede { font-size: var(--step-1); color: var(--muted); max-width: 38rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+
+/* contents + score */
+.toc { display: grid; gap: 0.25rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding-block: 1rem; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.toc li { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.toc a { color: var(--fg); text-decoration: none; }
+.toc a:hover, .toc a:focus-visible { text-decoration: underline; color: var(--tape-ink); }
+.toc .score { font: 500 var(--step--1) var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.total { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; padding-top: 0.5rem; }
+.total strong { font: 700 var(--step-2) var(--display); font-variant-numeric: tabular-nums; }
+button {
+  font: 500 var(--step--1) var(--mono);
+  background: none; color: var(--muted); border: 1px solid var(--line);
+  padding: 0.35rem 0.7rem; border-radius: 3px; cursor: pointer;
+}
+button:hover { color: var(--fg); border-color: var(--muted); }
+:focus-visible { outline: 2px solid var(--tape); outline-offset: 2px; }
+
+/* parts */
+section.part { display: grid; gap: 1.25rem; scroll-margin-top: 1rem; }
+.part-head { display: grid; gap: 0.4rem; }
+.part-head .num { font: 700 var(--step-2) var(--display); color: var(--tape-ink); }
+.recap { display: grid; gap: 0.75rem; color: var(--fg); }
+.recap ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+
+/* question cards */
+.q {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  display: grid;
+}
+.q-top { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; padding: 1rem 1rem 0.75rem; align-items: start; }
+.q-num { font: 700 var(--step-1) var(--display); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.8rem; line-height: 1.35; }
+.q-top > div { min-width: 0; }
+details { border-top: 1px dashed var(--line); }
+summary {
+  cursor: pointer; padding: 0.6rem 1rem; font: 500 var(--step--1) var(--mono);
+  color: var(--tape-ink); letter-spacing: 0.04em; list-style: none;
+}
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "▸ "; }
+details[open] summary::before { content: "▾ "; }
+.answer { padding: 0 1rem 1rem; display: grid; gap: 0.75rem; min-width: 0; }
+.answer ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+.why { border-left: 3px solid var(--tape); padding-left: 0.8rem; color: var(--muted); }
+.got {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem;
+  border-top: 1px solid var(--line); font-size: var(--step--1); color: var(--muted);
+}
+.got input { width: 1.05rem; height: 1.05rem; accent-color: var(--ok); }
+.q.done .q-num { color: var(--ok); }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); }
+th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; }
+footer { color: var(--muted); font-size: var(--step--1); border-top: 1px solid var(--line); padding-top: 1rem; display: grid; gap: 0.4rem; }
+@media (max-width: 30rem) { h1 { font-size: 2.6rem; } h2 { font-size: 2rem; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tape-strip" aria-hidden="true"></div>
+  <p class="label">Idea8 · Magnetic-tape AGV · ROS 2 Jazzy</p>
+  <h1>AGV Simulation Workbook</h1>
+  <p class="lede">Everything we built for the tape-guided AGV, from the first ROS 2 node to the full Gazebo mission. It's set out as 43 questions. Try each one, open the answer, and tick the ones you got right.</p>
+  <div class="meta">
+    <span class="label">43 questions</span>
+    <span class="label">6 parts</span>
+    <span class="label">Workspace: ros2_ws</span>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <p class="label">Contents and your score</p>
+  <ol>
+    <li><a href="#basics">1 · ROS 2 basics</a><span class="score" data-score="basics">0 / 8</span></li>
+    <li><a href="#rviz">2 · The RViz simulation</a><span class="score" data-score="rviz">0 / 5</span></li>
+    <li><a href="#sensor">3 · The MTS160 and the tape</a><span class="score" data-score="sensor">0 / 9</span></li>
+    <li><a href="#follower">4 · The follower and missions</a><span class="score" data-score="follower">0 / 8</span></li>
+    <li><a href="#gazebo">5 · Gazebo</a><span class="score" data-score="gazebo">0 / 10</span></li>
+    <li><a href="#robot">6 · The real robot</a><span class="score" data-score="robot">0 / 3</span></li>
+  </ol>
+  <div class="total">
+    <span>Total <strong id="total">0 / 43</strong></span>
+    <button type="button" id="reset">Clear my ticks</button>
+  </div>
+</nav>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="basics">
+  <div class="part-head">
+    <span class="num">Part 1</span>
+    <h2>ROS 2 basics</h2>
+  </div>
+  <div class="recap">
+    <p>The workspace <code>ros2_ws</code> holds packages in <code>src/</code>. <code>colcon build</code> turns them into <code>install/</code>, and <code>source install/setup.bash</code> tells a terminal where they are. Our packages are:</p>
+    <ul>
+      <li><code>agv_sim</code>: both simulations;</li>
+      <li><code>agv_control</code>: the follower and obstacle stop, shared with the real robot;</li>
+      <li><code>agv_bringup</code>: hardware startup;</li>
+      <li><code>naviq_msgs</code>: Naviq's sensor messages.</li>
+    </ul>
+  </div>
+
+  <article class="q" data-part="basics" data-id="b1">
+    <div class="q-top"><span class="q-num">1</span><div><h3>What is the difference between a node, a topic and a package?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <ul>
+        <li>A <strong>node</strong> is a <em>running</em> program with one job, started with <code>ros2 run</code> or a launch file. For example: <code>line_follower</code>, <code>sim_node</code>.</li>
+        <li>A <strong>topic</strong> is a named channel that nodes send messages on. <code>sim_node</code> publishes <code>/mts160/track</code>, and the follower subscribes to it. The two nodes never talk directly; they only share the topic name and message type.</li>
+        <li>A <strong>package</strong> is a folder with <code>package.xml</code> and <code>setup.py</code>, the unit <code>colcon</code> builds and installs. One package can contain several nodes.</li>
+      </ul>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="basics" data-id="b2">
+    <div class="q-top"><span class="q-num">2</span><div><h3>You add a new node to <code>console_scripts</code> in <code>setup.py</code>. Do you need to rebuild, even with <code>--symlink-install</code>? Why?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p><strong>Yes.</strong> <code>--symlink-install</code> links your <code>.py</code> files, so edits to existing code only need a node restart. But <code>ros2 run</code> starts a small launcher script in <code>install/agv_sim/lib/agv_sim/</code>, and only the build creates it from the <code>console_scripts</code> list.</p>
+      <p class="why">That's why <code>line_follower</code> "didn't exist" until you rebuilt. The <code>line_folower</code> typo had the same symptom.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="basics" data-id="b3">
+    <div class="q-top"><span class="q-num">3</span><div><h3>What does <code>--packages-up-to agv_sim</code> do that <code>--packages-select agv_sim</code> doesn't?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p><code>--packages-select</code> builds only the named package. <code>--packages-up-to</code> builds it <strong>and everything it depends on</strong>, in the right order. For <code>agv_sim</code> that includes <code>naviq_msgs</code> and <code>agv_control</code>.</p>
+      <p class="why">When only <code>--packages-select agv_sim</code> was used, <code>naviq_msgs</code> was never built, hence "Unknown package 'naviq_msgs'". After the first full build, <code>--packages-select</code> is enough for quick rebuilds.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="basics" data-id="b4">
+    <div class="q-top"><span class="q-num">4</span><div><h3>Why must <code>colcon build</code> run from <code>ros2_ws</code> and never from inside <code>src/</code>?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>colcon looks for packages under the current folder and writes <code>build/</code>, <code>install/</code> and <code>log/</code> right there. Run inside <code>src/</code>, it created a <strong>second</strong> set of those folders inside <code>src/</code>. The terminal sourced <code>ros2_ws/install</code>, which didn't contain the new build.</p>
+      <pre><code>cd "/media/rishmika/Shared Data/Idea8/AGV/ros2_ws"
+colcon build --symlink-install --packages-up-to agv_sim</code></pre>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="basics" data-id="b5">
+    <div class="q-top"><span class="q-num">5</span><div><h3>What is the empty file <code>resource/agv_sim</code> for?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>It's a <strong>marker file</strong>. At build time it's copied into the "ament index" (<code>install/…/share/ament_index/resource_index/packages/</code>), the list ROS uses to know which packages are installed. Without it, <code>ros2 run agv_sim …</code> says "Package not found" even after a successful build.</p>
+      <p class="why">Keep it empty, never delete it, and rename it if the package is renamed.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="basics" data-id="b6">
+    <div class="q-top"><span class="q-num">6</span><div><h3>What is <code>agv_sim/__init__.py</code> for, and what went wrong when code was pasted into it?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>It makes the inner folder a <strong>Python package</strong>, so <code>from agv_sim.tape_map import …</code> works. Code in it runs as soon as the package is imported, so it should stay empty.</p>
+      <p>The lines <code>self.last_cmd = …</code> were pasted into it. There's no <code>self</code> at file level, so every node crashed with <code>NameError: name 'self' is not defined</code>.</p>
+      <p class="why">Don't confuse the <em>file</em> <code>__init__.py</code> with the <em>method</em> <code>def __init__(self):</code> inside a class.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="basics" data-id="b7">
+    <div class="q-top"><span class="q-num">7</span><div><h3>When do you need to run <code>source install/setup.bash</code> again?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <ul>
+        <li><strong>In every new terminal.</strong> The environment doesn't carry over between terminals.</li>
+        <li>In terminals that were already open, after a <strong>new package</strong> or a <strong>new executable</strong> was built.</li>
+      </ul>
+      <p>Not after rebuilding the same package with edited code. Adding both <code>source</code> lines to <code>~/.bashrc</code> makes every new terminal do it automatically.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="basics" data-id="b8">
+    <div class="q-top"><span class="q-num">8</span><div><h3>What does <code>ros2 interface show naviq_msgs/msg/TrackDetection</code> show, and how is that different from <code>ros2 topic echo /mts160/track</code>?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <ul>
+        <li><code>interface show</code> prints the message <strong>format</strong>: field names and types (<code>left.position_mm: float32</code>, <code>single_track: bool</code>, …). It works with nothing running.</li>
+        <li><code>topic echo</code> prints the <strong>live values</strong> a node is publishing right now. It needs a publisher.</li>
+      </ul>
+      <p class="why">One is the blueprint and the other is the data. Use <code>interface show</code> before writing code that fills or reads a message.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="rviz">
+  <div class="part-head">
+    <span class="num">Part 2</span>
+    <h2>The RViz simulation</h2>
+  </div>
+  <div class="recap">
+    <p><code>sim_node</code> is a pretend robot and world. Every 10 ms it moves the robot from <code>/cmd_vel</code> (<code>x += v·cos θ·dt</code>), computes the virtual MTS160, and publishes the result. RViz only draws it. One command starts the whole thing:</p>
+    <pre><code>ros2 launch agv_sim sim.launch.py targets:="[S1,S3]"</code></pre>
+  </div>
+
+  <article class="q" data-part="rviz" data-id="r1">
+    <div class="q-top"><span class="q-num">9</span><div><h3>What does <code>cmd_timeout</code> in <code>sim_node</code> protect against, and what was wrong with <code>.nanoseconds * 1e9</code>?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>If no <code>/cmd_vel</code> arrives for 0.5 s, the robot stops. Without it, the robot kept the last command forever, even after the publisher was stopped. Real motor drivers have the same kind of watchdog.</p>
+      <p><code>* 1e9</code> turned nanoseconds into an enormous number instead of seconds, so the age was always over 0.5 and the robot never moved. The correct factor is <code>* 1e-9</code>.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="rviz" data-id="r2">
+    <div class="q-top"><span class="q-num">10</span><div><h3>Why does <code>Point(x=..., y=...)</code> need <code>float(x)</code> rather than an int?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>ROS message fields of type <code>float64</code> accept only Python floats. The loop's first point <code>Path(0, 0, 0)</code> was <code>(0, 0)</code>, made of ints, and the message's C code aborted the node: <code>Assertion `PyFloat_Check(field)' failed</code>.</p>
+      <p class="why">Convert to the exact field type (<code>float()</code>, <code>int()</code>) where the message is built.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="rviz" data-id="r3">
+    <div class="q-top"><span class="q-num">11</span><div><h3>Why does the <code>/tape_map</code> publisher use <code>TRANSIENT_LOCAL</code>, and what had to match in RViz?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>The tape is published once at start-up. <code>TRANSIENT_LOCAL</code> keeps the last message for subscribers that join later, so RViz still gets the tape if it starts after <code>sim_node</code>. In RViz, the MarkerArray display's <strong>Durability Policy</strong> had to be <code>Transient Local</code>, and its topic set to <code>/tape_map</code>.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="rviz" data-id="r4">
+    <div class="q-top"><span class="q-num">12</span><div><h3>In RViz's TF display, which colour is X and which is Y? Which way does the robot drive?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p><strong>Red = X</strong> (forward, the driving direction), <strong>green = Y</strong> (left), <strong>blue = Z</strong> (up). RGB matches XYZ. A positive <code>angular.z</code> turns the red axis towards the green one, which is counter-clockwise seen from above.</p>
+      <p class="why">Two RViz settings caused "no motion": the view's Target Frame was <code>base_link</code>, so the camera followed the robot, and the grid was attached to <code>base_link</code>.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="rviz" data-id="r5">
+    <div class="q-top"><span class="q-num">13</span><div><h3>Is RViz a simulator? What does the simulating in the RViz setup?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>No, RViz only <strong>displays</strong> TF frames and markers that others publish. Turn it off, and the simulation still runs. <code>sim_node</code> does the simulating: kinematic motion, the virtual MTS160 and Navicode detection.</p>
+      <p class="why">Gazebo is a real simulator with physics. That's why it was added for the lidar, obstacles and docking.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="sensor">
+  <div class="part-head">
+    <span class="num">Part 3</span>
+    <h2>The MTS160 and the tape</h2>
+  </div>
+  <div class="recap">
+    <p>The Naviq MTS160 has a 160 mm sensing width with 32 sensor ICs in two rows of 16. It reports tape position to 1 mm and angle to 1°, at up to 200 Hz. The track is Naviq MTRK tape, 25 mm wide and 1.3 mm thick, with Navicode markers of the opposite polarity beside it.</p>
+    <pre><code>        S1■            S2■
+         │              │
+   ╭─────Y──────────────Y─────╮    loop 10 × 5 m, counter-clockwise
+START■─Y                      │    spurs: 0.8 m arcs + 1.5 m stem
+   ╰───────────Y──────────────╯
+               │
+               S3■</code></pre>
+  </div>
+
+  <article class="q" data-part="sensor" data-id="s1">
+    <div class="q-top"><span class="q-num">14</span><div><h3>What does the MTS160 report, and what is its sign convention for position?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>A <code>left</code> and a <code>right</code> track, each with <code>position_mm</code> and <code>angle_deg</code>. It also reports <code>strength</code> (0 none to 3 strong), <code>tape_detected</code>, <code>single_track</code>, the left and right marker flags, the advisory <code>fork</code>, <code>merge</code> and <code>intersection</code> flags, and Navicodes on their own topic.</p>
+      <p><strong>Left is negative, right is positive.</strong> That's the opposite of ROS, where +y is left.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="sensor" data-id="s2">
+    <div class="q-top"><span class="q-num">15</span><div><h3>On a single tape, how do <code>left</code> and <code>right</code> compare? And at a fork?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>On one tape they are <strong>identical</strong> and <code>single_track</code> is true. At a fork, the second branch enters the sensing area and they <strong>separate</strong>: <code>left</code> is the left branch, <code>right</code> the right one. Once the fork is passed, they become identical again.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="sensor" data-id="s3">
+    <div class="q-top"><span class="q-num">16</span><div><h3>How does the robot choose a branch at a fork?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>It steers using <code>msg.left</code> for <code>L</code> and <code>msg.right</code> for <code>R</code>. On a single tape both are the same, so the choice only matters at junctions, and the follower needs no special "fork mode".</p>
+      <p class="why">Before a <strong>merge</strong>, the follower must already be on the correct side, or it swerves towards the incoming branch.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="sensor" data-id="s4">
+    <div class="q-top"><span class="q-num">17</span><div><h3>In <code>read_mts160()</code>, what do <code>u</code> and <code>t</code> mean, and why must <code>t</code> be between 0 and 1?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>The function solves <code>S + u·L = A + t·AB</code> for every tape segment:</p>
+      <ul>
+        <li><code>u</code> is the distance along the sensor bar from its centre, which becomes the reported position;</li>
+        <li><code>t</code> is the distance along the tape segment, as a fraction.</li>
+      </ul>
+      <p><code>0 ≤ t ≤ 1</code> means the crossing lies on the segment itself, not on its infinite extension. <code>|u| ≤ 0.08</code> means it lies within the 160 mm bar.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="sensor" data-id="s5">
+    <div class="q-top"><span class="q-num">18</span><div><h3>Why is the tape angle folded to ±90°?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>A tape has no direction. Driving back along a stem, the polyline may point the "wrong" way, but a tape at 170° is physically the same as one at −10°. Folding keeps the angle meaningful whichever way the robot drives.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="sensor" data-id="s6">
+    <div class="q-top"><span class="q-num">19</span><div><h3>Why are crossings closer than <code>TAPE_WIDTH</code> merged into one?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>Two reasons:</p>
+      <ul>
+        <li>Neighbouring polyline segments both hit the bar at a shared vertex.</li>
+        <li>At the start of a fork, both branches lie on top of each other.</li>
+      </ul>
+      <p>The real sensor also sees those as one tape until the branches separate.</p>
+      <p class="why">The same merging hid the double-loop bug in <code>station_loop()</code>, where the loop was drawn twice, because each duplicate crossing was merged away.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="sensor" data-id="s7">
+    <div class="q-top"><span class="q-num">20</span><div><h3>How is a Navicode "read" in the simulation, and how does that differ from the real sensor?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p><code>marker_under_sensor()</code> checks whether a station's 50 mm marker square is under the sensor footprint (160 × 35 mm). When the sensor <strong>leaves</strong> it, the station's code is published, with <code>counter += 1</code> and <code>is_new = true</code>. The follower acts only on <code>is_new</code>.</p>
+      <p>The real sensor decodes a <strong>pattern</strong> of several 25 mm markers (bits) on both sides of the tape, which reads the same in either direction.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="sensor" data-id="s8">
+    <div class="q-top"><span class="q-num">21</span><div><h3>Which interfaces does the MTS160 have, and why can't it use the Waveshare USB-RS485 converter?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>RS232 (the factory default, 115200 8N1), CANopen and USB-C. It has <strong>no standard RS485</strong>: the manual says "contact Naviq". USB works and shows up as a serial port, but the manual recommends it only for configuration and testing, because the connector doesn't lock and is prone to interference.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="sensor" data-id="s9">
+    <div class="q-top"><span class="q-num">22</span><div><h3>Why won't the Waveshare USB-CAN-A work with Naviq's ROS driver, and which adapter will?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>The USB-CAN-A is a <strong>serial-to-CAN converter</strong>. It appears as <code>/dev/ttyUSB0</code>, not as a SocketCAN <code>can0</code>, and Waveshare says python-can isn't supported. Naviq's driver uses python-can with SocketCAN or gs_usb.</p>
+      <p>A <strong>CANable or candleLight</strong> adapter works (the Sintech one is ordered), as does an MCP2515 Pi HAT. The driver also expects 500 kbit/s, node ID 10, auto-run and TPDO1, which you set once with <code>!CNCF</code> and <code>!SAVE</code>.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="follower">
+  <div class="part-head">
+    <span class="num">Part 4</span>
+    <h2>The follower and missions</h2>
+  </div>
+  <div class="recap">
+    <p><code>agv_control/line_follower</code> sees only what the real sensor reports and sends only <code>/cmd_vel</code>. That's why the same node runs in RViz, in Gazebo and on the robot.</p>
+    <pre><code>FOLLOW ──(Navicode = next stop)──▶ DWELL ──(3 s)──▶ SPIN ──(≥150° and centred)──▶ FOLLOW
+                                                     └──(last stop)──▶ DONE</code></pre>
+  </div>
+
+  <article class="q" data-part="follower" data-id="f1">
+    <div class="q-top"><span class="q-num">23</span><div><h3>Write the steering formula, and say why the angle term helps.</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <pre><code>w = kp · e + ka · a        kp = 8.0 rad/s per m,  ka = 1.0 rad/s per rad</code></pre>
+      <p><code>e</code> is the tape offset in metres and <code>a</code> the tape angle in radians, both converted to ROS +left. The angle tells "a curve is starting" apart from "I've drifted sideways". In the offline tests, the largest offset fell from 53 mm (position only) to 25 mm with <code>ka = 1.0</code>. At <code>ka = 2.0</code> it got worse again (50 mm).</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="follower" data-id="f2">
+    <div class="q-top"><span class="q-num">24</span><div><h3>Why does the follower flip the sign of <code>position_mm</code> and <code>angle_deg</code>?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>The MTS160 reports +right, while in ROS a positive <code>angular.z</code> turns <strong>left</strong>. Without the minus sign, the robot would steer away from the tape and lose it within a second.</p>
+      <pre><code>e = -track.position_mm / 1000.0
+a = -math.radians(track.angle_deg)</code></pre>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="follower" data-id="f3">
+    <div class="q-top"><span class="q-num">25</span><div><h3>How does the junction counter decide that a junction has started, and that it has ended?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <ul>
+        <li><strong>Started:</strong> <code>single_track == false</code> for 5 messages in a row (50 ms).</li>
+        <li><strong>Ended:</strong> <code>single_track == true</code> for 20 messages in a row (200 ms). Then <code>route_i</code> advances.</li>
+      </ul>
+      <p class="why">This "debouncing" stops one noisy reading counting as a junction. Forks and merges each count once.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="follower" data-id="f4">
+    <div class="q-top"><span class="q-num">26</span><div><h3>Name the four follower states and what moves the robot from each to the next.</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <div class="tbl"><table>
+        <tr><th>State</th><th>Does</th><th>Leaves when</th></tr>
+        <tr><td>FOLLOW</td><td>line following and junction counting</td><td>the Navicode equals the next stop (<code>is_new</code>) → DWELL</td></tr>
+        <tr><td>DWELL</td><td>stands still (where the trolley is locked or released)</td><td>3 s have passed → SPIN</td></tr>
+        <tr><td>SPIN</td><td>turns in place at 0.6 rad/s</td><td>at least 150° turned and the tape centred → FOLLOW, or DONE after the last stop</td></tr>
+        <tr><td>DONE</td><td>sends zero speed</td><td>never</td></tr>
+      </table></div>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="follower" data-id="f5">
+    <div class="q-top"><span class="q-num">27</span><div><h3>Why does the spin only accept "found the tape" after at least 150°?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>At the start of the spin, the sensor (0.25 m ahead) is still over the stem it just drove along. Without the 150° gate, it would "find" the tape immediately and stop turning. The turn ends near 178°, when the sensor lands back on the stem behind the robot.</p>
+      <p class="why">Known limit: the angle is counted as <code>0.6 × 0.01</code> per message, not measured. An obstacle hold during a spin makes it think it turned further than it did.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="follower" data-id="f6">
+    <div class="q-top"><span class="q-num">28</span><div><h3>On the counter-clockwise loop, what is the route rule for entering, leaving and passing a spur? What changes clockwise?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p><strong>Counter-clockwise</strong>, the spurs are on the robot's right: enter or leave a spur = <code>R,R</code>, pass one = <code>L,L</code>. <strong>Clockwise</strong>, everything is mirrored: enter or leave = <code>L,L</code>, pass = <code>R,R</code>. Each leg picks the shorter direction round the loop.</p>
+      <div class="tbl"><table>
+        <tr><th>Mission</th><th>Route</th><th>Stops</th></tr>
+        <tr><td><code>[S1]</code></td><td><code>LLLLRRRR</code></td><td>1, 4</td></tr>
+        <tr><td><code>[S2]</code></td><td><code>LLRRLLRRLLRR</code></td><td>2, 4</td></tr>
+        <tr><td><code>[S1,S3]</code></td><td><code>LLLLRRLLRRLLLL</code></td><td>1, 3, 4</td></tr>
+      </table></div>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="follower" data-id="f7">
+    <div class="q-top"><span class="q-num">29</span><div><h3>Why was <code>SPURS</code> moved outside <code>station_loop()</code>?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>Defined inside the function, it was a <strong>local variable</strong> that existed only while <code>station_loop()</code> ran. <code>leg()</code> and <code>plan_mission()</code> couldn't see it, and raised <code>NameError: name 'SPURS' is not defined</code>. At module level (no indentation), every function in the file can use it. Upper-case names mark constants.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="follower" data-id="f8">
+    <div class="q-top"><span class="q-num">30</span><div><h3>The robot logged "station 2 reached", then drove off the dead end instead of turning around. What was the bug?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>The class had <strong>two methods called <code>on_track</code></strong>. In Python, the later one silently replaces the earlier one, so the state-machine version was never called. The state changed to DWELL, but nothing checked it. The fix was renaming the line-following one to <code>follow()</code>.</p>
+      <p class="why">Duplicate pasted blocks caused two bugs in this project. The other one was <code>ParameterAlreadyDeclaredException</code> for <code>targets</code>. Search the file (Ctrl+F) before pasting.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="gazebo">
+  <div class="part-head">
+    <span class="num">Part 5</span>
+    <h2>Gazebo</h2>
+  </div>
+  <div class="recap">
+    <p>Gazebo adds physics: mass, wheels, casters and contact. One command now starts the whole mission:</p>
+    <pre><code>ros2 launch agv_sim gazebo.launch.py targets:="[S1,S3]"
+
+line_follower ─▶ /cmd_vel_raw ─▶ obstacle_stop ─▶ /cmd_vel ─▶ Gazebo DiffDrive
+                                      ▲
+     Gazebo scans ─▶ ultrasonic_sim ─▶ /ultrasonic/&lt;corner&gt;
+Gazebo true pose ─▶ /gazebo/ground_truth ─▶ gazebo_mts160 ─▶ /mts160/track, /mts160/navicode</code></pre>
+  </div>
+
+  <article class="q" data-part="gazebo" data-id="g1">
+    <div class="q-top"><span class="q-num">31</span><div><h3>Why are the world and the robot in separate files now?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>So the robot can be swapped without touching the world. <code>ros_gz_sim create</code> spawns whatever <code>robot_file:=</code> names (SDF or URDF) at START. Today that's <code>models/agv_box.sdf</code>, and Monday's URDF uses the same argument.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="gazebo" data-id="g2">
+    <div class="q-top"><span class="q-num">32</span><div><h3>Where does the Gazebo world come from, and why does it always match the RViz track?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>At every launch, <code>world_builder.py</code> writes <code>/tmp/agv_station_loop.sdf</code> from <code>tape_map.station_loop()</code>, the same function the RViz sim uses. Straight runs become one box each, and curves become short boxes about 5 cm long. Change the track in <code>tape_map.py</code>, and both simulations follow.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="gazebo" data-id="g3">
+    <div class="q-top"><span class="q-num">33</span><div><h3>Why are the tape and markers visual only, with no collision?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>The MTS160 reading is computed from <code>tape_map.py</code>, not from contact. With collision, wheels and casters would climb 1.3 mm edges, worst at junctions where tapes overlap, and that would disturb steering for no benefit.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="gazebo" data-id="g4">
+    <div class="q-top"><span class="q-num">34</span><div><h3>Gazebo has no magnetic sensor. How is the MTS160 simulated, and where does its pose come from?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>In two parts:</p>
+      <ul>
+        <li><strong>To see:</strong> a red 160 × 25 × 30 mm box on the robot. It's visual and mass only, and senses nothing.</li>
+        <li><strong>To measure:</strong> the ROS node <code>gazebo_mts160</code> runs <code>read_mts160()</code> and <code>marker_under_sensor()</code> on the robot's <strong>true pose</strong>. That pose comes from the model's <code>PosePublisher</code> plugin, bridged to <code>/gazebo/ground_truth</code>. The mount is the <code>mts160_x</code> parameter.</li>
+      </ul>
+      <p class="why">It doesn't model field strength, mounting height, tilt, noise or edge non-linearity. Strength is always "strong".</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="gazebo" data-id="g5">
+    <div class="q-top"><span class="q-num">35</span><div><h3>What does <code>remappings=[('cmd_vel', '/cmd_vel_raw')]</code> on the follower do, and what happens without it?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>It renames the follower's output, so its commands go into <code>obstacle_stop</code>, which alone publishes <code>/cmd_vel</code> to the wheels. Without it, the follower drives the wheels directly, the obstacle stop is bypassed, and two nodes fight over <code>/cmd_vel</code>. That was why "obstacle avoiding was not working".</p>
+      <p class="why">Check with <code>ros2 topic info /cmd_vel -v</code>: there must be exactly one publisher, <code>obstacle_stop</code>.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="gazebo" data-id="g6">
+    <div class="q-top"><span class="q-num">36</span><div><h3>When does <code>obstacle_stop</code> hold the robot, and when does it release it?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <ul>
+        <li><strong>Hold:</strong> any of the 4 sensors reads 0.40 m or less, sensor data is missing or older than 0.3 s, or the follower's command is older than 0.3 s.</li>
+        <li><strong>Release:</strong> all 4 sensors read at least 0.55 m for 0.5 s.</li>
+      </ul>
+      <p class="why">The gap between 0.40 and 0.55 m stops the robot flickering at the boundary. All 4 sensors count, whatever the direction of travel.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="gazebo" data-id="g7">
+    <div class="q-top"><span class="q-num">37</span><div><h3>Why is <code>targets</code> passed with <code>ros_arguments</code>, not in <code>parameters=[{...}]</code>?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>Through <code>parameters</code>, a <code>LaunchConfiguration</code> arrives as the <strong>string</strong> <code>"[S1]"</code>. The follower declared <code>targets</code> as a list of strings, so it fails. <code>ros_arguments=['-p', ['targets:=', targets]]</code> puts it on the node's command line, where ROS parses <code>[S1]</code> as YAML, a list.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="gazebo" data-id="g8">
+    <div class="q-top"><span class="q-num">38</span><div><h3>Why does every Gazebo-side node get <code>use_sim_time: True</code>?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>So timers, the 3 s dwell and the 0.3 s freshness checks use Gazebo's clock (<code>/clock</code>). Gazebo can run slower or faster than real time. Mixing clocks makes the dwell the wrong length, and <code>obstacle_stop</code> treats sensor data as stale.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="gazebo" data-id="g9">
+    <div class="q-top"><span class="q-num">39</span><div><h3>What must Monday's URDF provide to replace <code>agv_box.sdf</code>?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <ul>
+        <li>a <code>DiffDrive</code> plugin on <code>/cmd_vel</code>, with the real wheel radius and spacing;</li>
+        <li>a <code>PosePublisher</code> plugin, for <code>/gazebo/ground_truth</code>;</li>
+        <li>four ultrasonic sensors on <code>/ultrasonic/&lt;corner&gt;/scan</code>.</li>
+      </ul>
+      <p>Then set <code>mts160_x</code> to the real sensor position. The current CAD export also needs rigid suspension joints, the left wheel axis un-mirrored, an MTS160 frame, and simple collision shapes instead of the 238,000-vertex chassis mesh.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="gazebo" data-id="g10">
+    <div class="q-top"><span class="q-num">40</span><div><h3>Why did the old straight-strip <code>gazebo.launch.py</code> break when the robot moved to <code>models/agv_box.sdf</code>?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>Its <code>gazebo_sensor</code> read the tape <strong>and</strong> the <code>mts160_link</code> mount from <code>worlds/agv_world.sdf</code>. With the robot moved out, the world had no robot and the sensor crashed. The whole straight-strip set was deleted (<code>08423da</code>), and the station-loop launch took over the name <code>gazebo.launch.py</code>.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+</section>
+
+<!-- ============ PART 6 ============ -->
+<section class="part" id="robot">
+  <div class="part-head">
+    <span class="num">Part 6</span>
+    <h2>The real robot</h2>
+  </div>
+  <div class="recap">
+    <p>Raspberry Pi 4B, Ubuntu 24.04, ROS 2 Jazzy. Two ZLLG50ASM200 hub motors on a ZLAC8015D driver (Modbus over USB-RS485), the MTS160 over CAN, 4 DFRobot ultrasonic sensors on I2C, an RPLidar A1M8, and a 24 V supply.</p>
+  </div>
+
+  <article class="q" data-part="robot" data-id="h1">
+    <div class="q-top"><span class="q-num">41</span><div><h3>What is the wheel diameter, and why can't the ZLAC8015D library's <code>R_Wheel</code> be used as it is?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p><strong>131 mm</strong> (r = 0.0655 m), so 0.411 m per wheel revolution. The library's <code>R_Wheel = 0.105</code> and <code>travel_in_one_rev = 0.655</code> are for another robot's 8-inch wheel. Its odometry would read distances about 59% too long.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="robot" data-id="h2">
+    <div class="q-top"><span class="q-num">42</span><div><h3>Why put a Navicode at each junction instead of counting junctions?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>Counting fails permanently after one missed or false junction, and every later choice is then wrong. A unique code before each junction says exactly where the robot is, so it looks up the next move. An unexpected code means "stop, I'm not where I think I am".</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+
+  <article class="q" data-part="robot" data-id="h3">
+    <div class="q-top"><span class="q-num">43</span><div><h3>Why build the site map as a graph with encoder distances per edge, rather than x-y coordinates?</h3></div></div>
+    <details><summary>Show answer</summary><div class="answer">
+      <p>Wheel-encoder error grows with distance. A graph stores short edges between codes (from, to, side taken, length), and every code resets the error to zero. The lengths catch problems ("the next code should be about 3.1 m ahead"), Dijkstra plans routes on any layout, and changing the tape just means re-running a teach drive to write a new map file, with no code changes.</p>
+    </div></details>
+    <label class="got"><input type="checkbox"> I got this right</label>
+  </article>
+</section>
+
+<footer>
+  <p>Covers the work up to commit <code>bdd5179</code> (docs: one-command Gazebo mission).</p>
+  <p>Your ticks are stored only in this browser.</p>
+</footer>
+
+</div>
+<script>
+(function () {
+  var KEY = 'agv-workbook-ticks';
+  var ticks = {};
+  try { ticks = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { ticks = {}; }
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.q'));
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(ticks)); } catch (e) {} }
+
+  function refresh() {
+    var parts = {}, total = 0;
+    cards.forEach(function (card) {
+      var part = card.getAttribute('data-part');
+      parts[part] = parts[part] || { got: 0, of: 0 };
+      parts[part].of += 1;
+      var on = !!ticks[card.getAttribute('data-id')];
+      card.classList.toggle('done', on);
+      if (on) { parts[part].got += 1; total += 1; }
+    });
+    Object.keys(parts).forEach(function (p) {
+      var el = document.querySelector('[data-score="' + p + '"]');
+      if (el) el.textContent = parts[p].got + ' / ' + parts[p].of;
+    });
+    document.getElementById('total').textContent = total + ' / ' + cards.length;
+  }
+
+  cards.forEach(function (card) {
+    var id = card.getAttribute('data-id');
+    var box = card.querySelector('.got input');
+    box.id = 'got-' + id;
+    box.checked = !!ticks[id];
+    box.addEventListener('change', function () {
+      if (box.checked) { ticks[id] = true; } else { delete ticks[id]; }
+      save(); refresh();
+    });
+  });
+
+  document.getElementById('reset').addEventListener('click', function () {
+    ticks = {}; save();
+    cards.forEach(function (card) { card.querySelector('.got input').checked = false; });
+    refresh();
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
