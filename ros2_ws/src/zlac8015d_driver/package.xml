@@ -5,7 +5,6 @@
   <description>ROS 2 driver for the ZLAC8015D V4 hub-motor driver over Modbus RTU (RS485)</description>
   <maintainer email="rish2001wijewardhana@gmail.com">rishmika</maintainer>
   <license>TODO: License declaration</license>
-  <buildtool_depend>ament_python</buildtool_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>

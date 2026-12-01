@@ -5,7 +5,6 @@
   <description>Shared tape following, obstacle stopping, and mission planning</description>
   <maintainer email="rish2001wijewardhana@gmail.com">rishmika</maintainer>
   <license>TODO: License declaration</license>
-  <buildtool_depend>ament_python</buildtool_depend>
   <depend>rclpy</depend>
   <depend>geometry_msgs</depend>
   <depend>sensor_msgs</depend>
