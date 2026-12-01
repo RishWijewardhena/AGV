@@ -29,7 +29,7 @@ def robot_nodes():
     xacro_file = PathJoinSubstitution([FindPackageShare('agv_description'), 'urdf', 'agv.urdf.xacro'])
     description = ParameterValue(Command(['xacro "', xacro_file, '" sim:=true']), value_type=str)
     geometry = node_params(load())
-    geometry['wheel_odometry']['imu_topic'] = '/imu'     # heading from the simulated ICM-20948
+    geometry['wheel_odometry']['imu_topic'] = '/imu'     # heading from the simulated IMU
     x, y, yaw = START_POSE
 
     def params(name):

@@ -66,7 +66,8 @@
     </sensor>
   </gazebo>
 
-  <!-- ICM-20948 (datasheet DS-000189 v1.3) at 100 Hz with a ~50 Hz filter. Gyro: 0.015 dps/sqrt(Hz)
+  <!-- The robot has a Bosch BMI160; until its datasheet values are added, this models the
+       earlier choice, the ICM-20948 (datasheet DS-000189 v1.3), at 100 Hz with a ~50 Hz filter. Gyro: 0.015 dps/sqrt(Hz)
        noise and a fixed zero-rate offset (here a random ~1.7 dps; up to +/-5 dps allowed), which
        wheel_odometry learns while the robot stands. Accelerometer: 230 ug/sqrt(Hz), +/-25 mg offset.
        Gazebo's dynamic bias is left out: it wanders about ten times faster than the datasheet's

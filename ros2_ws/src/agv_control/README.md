@@ -95,7 +95,7 @@ taught map instead.
 The folder separation is not hardware commissioning. The follower measures turns
 from `/wheel/odom`, so `wheel_odometry` must run on the robot. Its track
 subscription must be made compatible with the vendor driver's best-effort QoS
-before connecting that driver. An ICM-20948 driver publishing `sensor_msgs/Imu`,
+before connecting that driver. A BMI160 driver publishing `sensor_msgs/Imu`,
 gyro scale calibration, calibrated sensor placement, motor limits/watchdogs, and
 hardware validation remain separate work.
 
