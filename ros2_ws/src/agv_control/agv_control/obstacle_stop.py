@@ -5,6 +5,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
+from rclpy.signals import SignalHandlerOptions
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import Range
 from sensor_msgs.msg import LaserScan
@@ -185,7 +186,9 @@ class ObstacleStop(Node):
 
 
 def main():
-    rclpy.init()
+    # Ctrl-C raises KeyboardInterrupt without shutting ROS down first, so the final zero
+    # command below can still be published.
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = ObstacleStop()
 
     try:
