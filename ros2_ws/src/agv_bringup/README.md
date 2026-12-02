@@ -9,11 +9,13 @@ laptop in the same ROS domain.
 |---|---|---|
 | `robot_state_publisher` | always | `agv_description` URDF, so RViz shows the robot and its frames |
 | `wheel_odometry` | always | `joint_states` → `wheel/odom` and `odom → base_link` (wheels only until an IMU driver exists) |
+| `urm09` ultrasonic driver | always | included from `urm09_driver/launch/urm09.launch.py`; `/ultrasonic/<corner>` |
+| `rplidar` (`rplidar_ros`) | always | RPLidar A1M8 on `/dev/ttyUSB0` → `/scan` in `lidar_link` |
 | `obstacle_stop` | always | `/cmd_vel_raw` → `/cmd_vel` |
 | `zlac8015d` motor driver | `enable_motors:=true` | included from `zlac8015d_driver/launch/driver.launch.py` |
 | `line_follower` | `enable_follower:=true` | publishes `/cmd_vel_raw` |
 
-`config/robot.yaml` holds the follower and obstacle-stop settings. Motor settings are in
+`config/robot.yaml` holds the follower, obstacle-stop and lidar settings. Motor settings are in
 `zlac8015d_driver/config/zlac8015d.yaml`, and geometry in `agv_description/config/geometry.yaml`.
 
 ## Build and start
@@ -47,10 +49,18 @@ Teleoperate on `/cmd_vel_raw`, so obstacle stopping is not bypassed:
 ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/cmd_vel_raw
 ```
 
-Real ultrasonic, IMU and MTS160 drivers are not launched here yet. Without range readings,
-`obstacle_stop` keeps commanding zero, so on the bench drive the driver directly, as its README
-describes. The follower also needs the work listed in `../agv_control/README.md` before real
-station missions.
+`obstacle_stop` passes `/cmd_vel_raw` on only while all four ultrasonics and the lidar are fresh
+(0.3 s and 0.5 s) and nothing is within 0.40 m. It logs `HOLD` and `CLEAR` when that changes. A
+missing sensor keeps it at `HOLD`, so check `ros2 topic hz /scan` (about 5.5 Hz) and each
+`/ultrasonic/<corner>` (about 10 Hz) first.
+
+**Lidar direction.** `obstacle_stop` checks only the lidar points ahead of the bumper. In RViz
+(fixed frame `base_link`, add `/scan` and the robot model), hold a hand in front of the robot: the
+points must appear in front of the model. If they appear behind it, set `flip_x_axis: true` in
+`config/robot.yaml` and check again.
+
+IMU and MTS160 drivers are not launched here yet. The follower also needs the work listed in
+`../agv_control/README.md` before real station missions.
 
 ## Hardware checks (no ROS)
 

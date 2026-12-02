@@ -18,6 +18,8 @@ def generate_launch_description():
     geometry = node_params(load())
     motors = PathJoinSubstitution(
         [FindPackageShare('zlac8015d_driver'), 'launch', 'driver.launch.py'])
+    ultrasonics = PathJoinSubstitution(
+        [FindPackageShare('urm09_driver'), 'launch', 'urm09.launch.py'])
     return LaunchDescription([
         DeclareLaunchArgument('enable_motors', default_value='false',
                               description='Start the ZLAC8015D driver; requires a commissioned '
@@ -26,10 +28,13 @@ def generate_launch_description():
                               description='Enable only after hardware commissioning'),
         DeclareLaunchArgument('targets', default_value='[]',
                               description='Station targets from the configured real-site route map'),
-        LogInfo(msg='Motors and follower are disabled by default. Real I2C ultrasonic, IMU and '
-                    'MTS160 drivers are not launched here yet.'),
+        LogInfo(msg='Motors and follower are disabled by default. IMU and MTS160 drivers are '
+                    'not launched here yet.'),
         IncludeLaunchDescription(motors,
                                  condition=IfCondition(LaunchConfiguration('enable_motors'))),
+        IncludeLaunchDescription(ultrasonics),
+        Node(package='rplidar_ros', executable='rplidar_composition', name='rplidar',
+             output='screen', parameters=[config]),
         Node(package='agv_control', executable='wheel_odometry', name='wheel_odometry',
              output='screen', parameters=[geometry['wheel_odometry']]),
         Node(package='robot_state_publisher', executable='robot_state_publisher', output='screen',

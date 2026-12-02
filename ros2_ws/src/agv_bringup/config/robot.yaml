@@ -10,3 +10,14 @@ line_follower:
 obstacle_stop:
   ros__parameters:
     use_sim_time: false
+
+# RPLidar A1M8 (rplidar_ros). Its CP2102 adapter is the only ttyUSB device on the robot
+# (the motor adapter is ttyACM), so the name stays stable.
+rplidar:
+  ros__parameters:
+    serial_port: /dev/ttyUSB0
+    serial_baudrate: 115200   # A1
+    frame_id: lidar_link      # agv_description URDF
+    angle_compensate: true
+    inverted: false
+    flip_x_axis: false        # true if objects in front of the robot show up behind it in RViz
