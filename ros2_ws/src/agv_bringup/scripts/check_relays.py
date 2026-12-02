@@ -16,7 +16,7 @@ import tkinter as tk
 
 from gpiozero import OutputDevice
 
-M_PLUS, M_MINUS, BUZZER = 24, 23, 22   # BCM GPIO numbers of K1, K2, K3
+M_PLUS, M_MINUS, BUZZER = 24, 23, 25  # BCM GPIO numbers of K1, K2, K3
 REVERSE_GAP = 0.1                      # s with both actuator relays off before a direction starts
 MAX_RUN = 15.0                         # s; a held button stops after this
 BEEP = 0.5                             # s
