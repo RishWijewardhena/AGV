@@ -56,8 +56,10 @@ missing sensor keeps it at `HOLD`, so check `ros2 topic hz /scan` (about 5.5 Hz)
 
 **Lidar direction.** `obstacle_stop` checks only the lidar points ahead of the bumper. In RViz
 (fixed frame `base_link`, add `/scan` and the robot model), hold a hand in front of the robot: the
-points must appear in front of the model. If they appear behind it, set `flip_x_axis: true` in
-`config/robot.yaml` and check again.
+points must appear in front of the model. On this robot `rplidar_ros` publishes the scan rotated
+by 180° (its 0° is the A1's rear), so `config/robot.yaml` sets `flip_x_axis: true`. The A1 itself
+is mounted with its belt to the back; `scripts/check_lidar.py` reads it without ROS and needs no
+flip.
 
 IMU and MTS160 drivers are not launched here yet. The follower also needs the work listed in
 `../agv_control/README.md` before real station missions.

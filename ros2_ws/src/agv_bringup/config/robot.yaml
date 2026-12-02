@@ -20,4 +20,4 @@ rplidar:
     frame_id: lidar_link      # agv_description URDF
     angle_compensate: true
     inverted: false
-    flip_x_axis: false        # true if objects in front of the robot show up behind it in RViz
+    flip_x_axis: true         # rplidar_ros points 0 deg at the A1's rear; checked on the robot
