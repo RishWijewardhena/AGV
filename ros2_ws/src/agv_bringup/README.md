@@ -52,11 +52,11 @@ Real ultrasonic, IMU and MTS160 drivers are not launched here yet. Without range
 describes. The follower also needs the work listed in `../agv_control/README.md` before real
 station missions.
 
-## Sensor checks (I2C and serial, no ROS)
+## Hardware checks (no ROS)
 
-`scripts/` has bench checks for the sensors. They talk to the Pi's I2C bus 1 with `smbus2` and to
-the lidar's USB serial port with `pyserial` (both installed by `rosdep`), so stop any node that
-uses the same sensors first. From `ros2_ws`:
+`scripts/` has bench checks for the sensors and the I/O board. They talk to the Pi's I2C bus 1 with
+`smbus2`, to the lidar's USB serial port with `pyserial` and to the relay GPIOs with `gpiozero`
+(all installed by `rosdep`), so stop any node that uses the same hardware first. From `ros2_ws`:
 
 | Script | Sensor | What to check |
 |---|---|---|
@@ -64,6 +64,7 @@ uses the same sensors first. From `ros2_ws`:
 | `python3 src/agv_bringup/scripts/check_imu.py` | BMI160, 0x69 | Still for 2 s: gyro offsets within ±3 °/s, gravity about 1.00 g. Then a 90° left turn by hand reads about +90°. |
 | `python3 src/agv_bringup/scripts/check_battery.py` | ADS1115, 0x48 | The battery voltage matches a multimeter (A0 × 11, the 100 kΩ / 10 kΩ divider). |
 | `python3 src/agv_bringup/scripts/check_lidar.py [port]` | RPLidar A1M8, `/dev/ttyUSB0` | Health Good, about 5.5 Hz. A hand on the robot's left drops only `left`; if another sector drops, the lidar is mounted rotated. |
+| `python3 src/agv_bringup/scripts/check_relays.py` | Relays K1–K3, GPIO23/22/24 | Needs a desktop (VNC). Hold *Direction A* or *B*: the actuators move only while held and stop after 15 s. Note which direction extends. The lamps match the board's relay LEDs; the buzzer sounds. |
 
 The corners are front_left 0x11, front_right 0x12, rear_left 0x13 and rear_right 0x14. The
 ultrasonics are triggered one at a time, so they never hear each other. `i2cdetect -y 1` should

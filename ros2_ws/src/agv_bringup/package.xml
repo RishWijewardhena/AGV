@@ -14,5 +14,8 @@
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>python3-smbus2</exec_depend>
   <exec_depend>python3-serial</exec_depend>
+  <exec_depend>python3-gpiozero</exec_depend>
+  <exec_depend>python3-lgpio</exec_depend>
+  <exec_depend>python3-tk</exec_depend>
   <export><build_type>ament_python</build_type></export>
 </package>
