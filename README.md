@@ -2,7 +2,7 @@
 
 An automated guided vehicle (AGV) that follows magnetic floor tape, drives into a trolley, locks onto it, tows it to another station and releases it.
 
-The software targets **ROS 2 Jazzy** on **Ubuntu 24.04**, with a **Raspberry Pi 4B** on the robot. Shared control is separate from the kinematic/Gazebo simulators. The ZLAC8015D motor driver node (`zlac8015d_driver`) is written and bench-tested; the I2C ultrasonic, IMU and battery-ADC drivers are not implemented yet.
+The software targets **ROS 2 Jazzy** on **Ubuntu 24.04**, with a **Raspberry Pi 4B** on the robot. Shared control is separate from the kinematic/Gazebo simulators. The ZLAC8015D motor driver node (`zlac8015d_driver`) is written and bench-tested. The URM09 ultrasonic driver (`urm09_driver`) is written and tested against a fake I2C bus, but not yet on the robot. The IMU and battery-ADC drivers are not implemented yet.
 
 ## How it works
 
@@ -27,6 +27,8 @@ AGV/
         ├── agv_control/         shared follower, obstacle stop, mission planner and route config
         ├── agv_sim/             simulated sensors, kinematic/Gazebo worlds and simulation launch
         ├── agv_bringup/         hardware-startup scaffold (not a complete robot stack)
+        ├── zlac8015d_driver/    ZLAC8015D motor driver node (Modbus RTU)
+        ├── urm09_driver/        URM09 ultrasonic driver node (I2C)
         └── naviq_mts160_ros2/   Naviq's MTS160 driver and naviq_msgs (fetched, not committed)
 ```
 

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>urm09_driver</name>
+  <version>0.1.0</version>
+  <description>ROS 2 driver for the four DFRobot URM09 I2C ultrasonic sensors (sensor_msgs/Range)</description>
+  <maintainer email="rish2001wijewardhana@gmail.com">rishmika</maintainer>
+  <license>TODO: License declaration</license>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>python3-smbus2</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

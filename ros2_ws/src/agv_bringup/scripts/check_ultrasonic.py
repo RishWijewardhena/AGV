@@ -17,7 +17,7 @@ from smbus2 import SMBus
 BUS = 1
 SENSORS = {'front_left': 0x11, 'front_right': 0x12, 'rear_left': 0x13, 'rear_right': 0x14}
 CONFIG, COMMAND, DISTANCE = 0x07, 0x08, 0x03
-PASSIVE = 0x20      # bit 7 = 0: measure only when triggered (V1.0: bits 5-4 = 300 cm range)
+PASSIVE = 0x20      # bit 7 = 0: measure only when triggered (V1.0: bits 5-4 = 500 cm range)
 MEASURE = 0x01
 ECHO_WAIT = 0.05    # s; a measurement takes up to about 40 ms
 
