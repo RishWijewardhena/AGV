@@ -28,13 +28,15 @@ def generate_launch_description():
                               description='Enable only after hardware commissioning'),
         DeclareLaunchArgument('targets', default_value='[]',
                               description='Station targets from the configured real-site route map'),
-        LogInfo(msg='Motors and follower are disabled by default. IMU and MTS160 drivers are '
-                    'not launched here yet.'),
+        LogInfo(msg='Motors and follower are disabled by default. The IMU driver is not '
+                    'launched here yet.'),
         # Each include in its own scope: both declare params_file, and an unscoped include
         # would hand its value to the next one.
         GroupAction([IncludeLaunchDescription(motors)], scoped=True,
                     condition=IfCondition(LaunchConfiguration('enable_motors'))),
         GroupAction([IncludeLaunchDescription(ultrasonics)], scoped=True),
+        Node(package='naviq_mts160', executable='mts160', name='mts160', output='screen',
+             parameters=[config]),
         Node(package='rplidar_ros', executable='rplidar_composition', name='rplidar',
              output='screen', parameters=[config]),
         Node(package='agv_control', executable='wheel_odometry', name='wheel_odometry',

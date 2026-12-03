@@ -3,7 +3,7 @@
 line_follower:
   ros__parameters:
     use_sim_time: false
-    speed: 0.1
+    speed: 0.05               # m/s, first floor tests
     # Set to a measured real-site route map before running station missions.
     route_map_file: ''
 
@@ -16,6 +16,13 @@ obstacle_stop:
     clear_time: 0.5           # s: ...for this long
     # Not below about 0.30 m: closer than 0.35 m a thin object straight ahead falls
     # between the two front ultrasonic cones, and the lidar only sees at 31.7 cm height.
+
+# Naviq MTS160 on SocketCAN can0, node 10 (the driver's defaults).
+mts160:
+  ros__parameters:
+    # On this robot the sensor reports + when the tape heads to the robot's LEFT (tape test,
+    # 2026-12-03); line_follower and the simulation use + = heads right.
+    invert_angle: true
 
 # RPLidar A1M8 (rplidar_ros). Its CP2102 adapter is the only ttyUSB device on the robot
 # (the motor adapter is ttyACM), so the name stays stable.

@@ -9,6 +9,7 @@
   <exec_depend>agv_description</exec_depend>
   <exec_depend>zlac8015d_driver</exec_depend>
   <exec_depend>urm09_driver</exec_depend>
+  <exec_depend>naviq_mts160</exec_depend>
   <exec_depend>rplidar_ros</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>xacro</exec_depend>

@@ -5,7 +5,9 @@ import rclpy
 import rclpy.parameter
 from ament_index_python.packages import get_package_share_directory
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from rclpy.task import Future
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
@@ -31,7 +33,9 @@ class Follower(Node):
         self.junctions =JunctionDetector()
         self.w = 0.0
         self.lost = 0
-        self.create_subscription(TrackDetection, 'mts160/track', self.on_track, 10)
+        # The MTS160 driver publishes best effort; a reliable subscriber would get nothing.
+        self.create_subscription(TrackDetection, 'mts160/track', self.on_track,
+                                 qos_profile_sensor_data)
         self.pub = self.create_publisher(Twist, 'cmd_vel', 10)
         self.events= self.create_publisher(String, 'junction_events', 10)  # read by tape_recorder
 
@@ -274,5 +278,11 @@ class Follower(Node):
 
 def main():
     rclpy.init()
-    rclpy.spin(Follower())
-    rclpy.shutdown()
+    node = Follower()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):   # Ctrl-C or launch stopping it
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
