@@ -1,7 +1,7 @@
 """Real-robot startup; motor hardware is explicitly opt-in."""
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, LogInfo
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, LogInfo
 from launch.conditions import IfCondition
 from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -30,9 +30,11 @@ def generate_launch_description():
                               description='Station targets from the configured real-site route map'),
         LogInfo(msg='Motors and follower are disabled by default. IMU and MTS160 drivers are '
                     'not launched here yet.'),
-        IncludeLaunchDescription(motors,
-                                 condition=IfCondition(LaunchConfiguration('enable_motors'))),
-        IncludeLaunchDescription(ultrasonics),
+        # Each include in its own scope: both declare params_file, and an unscoped include
+        # would hand its value to the next one.
+        GroupAction([IncludeLaunchDescription(motors)], scoped=True,
+                    condition=IfCondition(LaunchConfiguration('enable_motors'))),
+        GroupAction([IncludeLaunchDescription(ultrasonics)], scoped=True),
         Node(package='rplidar_ros', executable='rplidar_composition', name='rplidar',
              output='screen', parameters=[config]),
         Node(package='agv_control', executable='wheel_odometry', name='wheel_odometry',

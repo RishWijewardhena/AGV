@@ -47,7 +47,10 @@ def main():
                 readings = []
                 for name in names:
                     try:
-                        readings.append(f'{name} {distance_cm(bus, SENSORS[name]):4d} cm')
+                        cm = distance_cm(bus, SENSORS[name])
+                        # Outside 2-500 cm (e.g. no echo) the register value is not documented.
+                        raw = '' if 2 <= cm <= 500 else f' (raw 0x{cm:04X}, outside 2-500)'
+                        readings.append(f'{name} {cm:5d} cm{raw}')
                     except OSError:
                         readings.append(f'{name} no reply')
                 print('   '.join(readings))
