@@ -12,7 +12,15 @@ from sensor_msgs.msg import LaserScan
 
 NAMES =('front_left', 'front_right', 'rear_left', 'rear_right')
 SOURCES=NAMES+('lidar_front',)
-MAX_AGE={'lidar_front': 0.5}
+
+# Gate settings; ObstacleStop declares each as a parameter with these defaults.
+GATE_DEFAULTS = {
+    'stop_distance': 0.40,       # m: any reading this close or closer stops the robot
+    'clear_distance': 0.55,      # m: release only when every reading is at least this far
+    'clear_time': 0.50,          # s: ...for this long
+    'ultrasonic_timeout': 0.30,  # s: an older ultrasonic reading counts as missing
+    'lidar_timeout': 0.50,       # s: an older scan counts as missing
+}
 
 def front_gap(ranges,angle_min,angle_increment,range_min,range_max,lidar_x,bumper_x,half_width):
     """
@@ -41,7 +49,21 @@ def front_gap(ranges,angle_min,angle_increment,range_min,range_max,lidar_x,bumpe
 class StopGate:
     """ decide whether the ultrasonic sensor permits the movements"""
 
-    def __init__(self):
+    def __init__(self, stop_distance=GATE_DEFAULTS['stop_distance'],
+                 clear_distance=GATE_DEFAULTS['clear_distance'],
+                 clear_time=GATE_DEFAULTS['clear_time'],
+                 ultrasonic_timeout=GATE_DEFAULTS['ultrasonic_timeout'],
+                 lidar_timeout=GATE_DEFAULTS['lidar_timeout']):
+        if not 0 < stop_distance < clear_distance:
+            raise ValueError('need 0 < stop_distance < clear_distance, '
+                             f'got {stop_distance} and {clear_distance}')
+        if clear_time < 0 or ultrasonic_timeout <= 0 or lidar_timeout <= 0:
+            raise ValueError('clear_time must be >= 0 and the timeouts > 0')
+        self.stop_distance = stop_distance
+        self.clear_distance = clear_distance
+        self.clear_time = clear_time
+        self.max_age = {name: ultrasonic_timeout for name in NAMES}
+        self.max_age['lidar_front'] = lidar_timeout
         self.readings ={}
         self.blocked =True
         self.clear_since=None
@@ -50,7 +72,7 @@ class StopGate:
     def update(self, name, distance,stamp):
         self.readings[name] = (distance,stamp)
 
-        if distance is None or distance <=0.4:
+        if distance is None or distance <= self.stop_distance:
             self.blocked = True
             self.clear_since = None
 
@@ -59,23 +81,23 @@ class StopGate:
         healthy = all(
             name in self.readings
             and self.readings[name][0] is not None
-            and 0 <= now - self.readings[name][1] <= MAX_AGE.get(name, 0.30)
+            and 0 <= now - self.readings[name][1] <= self.max_age[name]
             for name in SOURCES
         )
 
         if not healthy or any(
-            self.readings[name][0] <= 0.40 for name in SOURCES
+            self.readings[name][0] <= self.stop_distance for name in SOURCES
         ):
             self.blocked = True
             self.clear_since = None
             return True
 
         if self.blocked:
-            if all(self.readings[name][0] >= 0.55 for name in SOURCES):
+            if all(self.readings[name][0] >= self.clear_distance for name in SOURCES):
                 if self.clear_since is None or now < self.clear_since:
                     self.clear_since = now
 
-                if now - self.clear_since >= 0.50:
+                if now - self.clear_since >= self.clear_time:
                     self.blocked = False
             else:
                 self.clear_since = None
@@ -89,7 +111,12 @@ class ObstacleStop(Node):
     def __init__(self):
         super().__init__('obstacle_stop')
 
-        self.gate = StopGate()
+        for name, value in GATE_DEFAULTS.items():
+            self.declare_parameter(name, value)
+        self.gate = StopGate(**{name: self.get_parameter(name).value for name in GATE_DEFAULTS})
+        self.get_logger().info(
+            f'stop at {self.gate.stop_distance:.2f} m, clear at {self.gate.clear_distance:.2f} m '
+            f'for {self.gate.clear_time:.2f} s')
         self.command = None
         self.command_time = None
         self.previous_blocked = None

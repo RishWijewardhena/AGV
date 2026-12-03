@@ -10,6 +10,12 @@ line_follower:
 obstacle_stop:
   ros__parameters:
     use_sim_time: false
+    # Write these as decimals (0.5, not 1): they are double parameters.
+    stop_distance: 0.30       # m: any ultrasonic or lidar reading this close stops the robot
+    clear_distance: 0.40      # m: release only when every reading is at least this far...
+    clear_time: 0.5           # s: ...for this long
+    # Not below about 0.30 m: closer than 0.35 m a thin object straight ahead falls
+    # between the two front ultrasonic cones, and the lidar only sees at 31.7 cm height.
 
 # RPLidar A1M8 (rplidar_ros). Its CP2102 adapter is the only ttyUSB device on the robot
 # (the motor adapter is ttyACM), so the name stays stable.

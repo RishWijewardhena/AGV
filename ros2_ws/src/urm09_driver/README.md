@@ -24,7 +24,7 @@ inside the 0.3 s that `obstacle_stop` accepts, and no sensor hears another's ech
 
 | `range` | Meaning | `obstacle_stop` |
 |---|---|---|
-| 0.02 to 5.0 | distance in metres | stops at 0.40 m or less |
+| 0.02 to 5.0 | distance in metres | stops at `stop_distance` or less (0.30 m on the robot) |
 | `-inf` | closer than 2 cm (register reads 0 or 1) | stops |
 | `+inf` | register above 500 cm: no echo | clear |
 | `NaN` | no reply on I2C | stops |

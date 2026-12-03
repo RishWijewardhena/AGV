@@ -50,8 +50,11 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/cmd
 ```
 
 `obstacle_stop` passes `/cmd_vel_raw` on only while all four ultrasonics and the lidar are fresh
-(0.3 s and 0.5 s) and nothing is within 0.40 m. It logs `HOLD` and `CLEAR` when that changes. A
-missing sensor keeps it at `HOLD`, so check `ros2 topic hz /scan` (about 5.5 Hz) and each
+(0.3 s and 0.5 s). It stops at `stop_distance` (0.30 m) and releases once every reading has been
+at least `clear_distance` (0.40 m) for `clear_time` (0.5 s); a reading between the two keeps it
+where it is. These are in the `obstacle_stop` section of `config/robot.yaml`; rebuild
+`agv_bringup` after changing them. It logs `HOLD` and `CLEAR` when the state changes. A missing
+sensor keeps it at `HOLD`, so check `ros2 topic hz /scan` (about 7 Hz) and each
 `/ultrasonic/<corner>` (about 10 Hz) first.
 
 **Lidar direction.** `obstacle_stop` checks only the lidar points ahead of the bumper. In RViz
