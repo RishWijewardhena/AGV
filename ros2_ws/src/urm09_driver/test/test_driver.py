@@ -70,7 +70,7 @@ def test_to_range():
     assert to_range(100) == 1.0
     assert to_range(2) == 0.02 and to_range(500) == 5.0
     assert to_range(0) == -math.inf and to_range(1) == -math.inf
-    assert math.isnan(to_range(501)) and math.isnan(to_range(0xFFFF))
+    assert to_range(501) == math.inf and to_range(0xFFFF) == math.inf   # no echo
 
 
 def test_start_sets_passive_500cm_on_every_sensor():

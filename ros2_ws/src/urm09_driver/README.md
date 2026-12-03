@@ -26,15 +26,16 @@ inside the 0.3 s that `obstacle_stop` accepts, and no sensor hears another's ech
 |---|---|---|
 | 0.02 to 5.0 | distance in metres | stops at 0.40 m or less |
 | `-inf` | closer than 2 cm (register reads 0 or 1) | stops |
-| `NaN` | no reply on I2C, or a value above 500 cm (not documented) | stops |
+| `+inf` | register above 500 cm: no echo | clear |
+| `NaN` | no reply on I2C | stops |
 
 A sensor that stops answering is configured again when it comes back, because a power cut
 resets it to its default mode.
 
-The URM09 datasheet doesn't say what the distance register holds when nothing is in range.
-Check it with `agv_bringup/scripts/check_ultrasonic.py`, pointing a sensor at open space. If it
-reads 0 there, the robot will never be clear to move, and `to_range()` in `driver.py` needs
-changing.
+The URM09 datasheet doesn't say what the distance register holds when nothing is in range. On
+the robot, a sensor facing 4 m or more of open space sometimes reads above 500 cm, with no I2C
+error, so that is published as `+inf` (REP-117: nothing detected). `check_ultrasonic.py` shows
+such readings with their raw value.
 
 ## Settings (`config/urm09.yaml`)
 

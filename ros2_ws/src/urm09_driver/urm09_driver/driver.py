@@ -8,8 +8,9 @@ publishes every two slots.
 
 Output: ``sensor_msgs/Range`` on ``/ultrasonic/<corner>`` in frame ``ultrasonic_<corner>_link``,
 the same as the Gazebo approximation, so ``obstacle_stop`` runs unchanged. ``range`` is metres
-from 0.02 to 5.0, ``-inf`` below 2 cm and ``NaN`` for no reply or an undocumented value;
-``obstacle_stop`` holds on both. Registers: DFRobot SEN0304 wiki (0x03/0x04 distance in cm,
+from 0.02 to 5.0, ``-inf`` below 2 cm, ``+inf`` above 500 cm (no echo; seen on the robot facing
+open space) and ``NaN`` when the sensor does not answer. ``obstacle_stop`` holds on ``-inf`` and
+``NaN`` and treats ``+inf`` as clear. Registers: DFRobot SEN0304 wiki (0x03/0x04 distance in cm,
 0x07 configuration, 0x08 command).
 """
 
@@ -43,7 +44,7 @@ def to_range(cm):
     if cm < MIN_CM:
         return -math.inf      # closer than the sensor can measure
     if cm > MAX_CM:
-        return math.nan       # outside the documented range: not trusted as clear
+        return math.inf       # no echo within 5 m (REP-117: nothing detected)
     return cm / 100.0
 
 
