@@ -2,6 +2,7 @@
 
 import rclpy
 import math
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
@@ -88,6 +89,12 @@ class WheelOdometryNode(Node):
 def main():
     rclpy.init()
     print("Starting wheel odometry node")
-    rclpy.spin(WheelOdometryNode())
-    print("Wheel odometry node shutting down")
-    rclpy.shutdown()
+    node = WheelOdometryNode()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):   # Ctrl-C or launch stopping it
+        pass
+    finally:
+        print("Wheel odometry node shutting down")
+        node.destroy_node()
+        rclpy.try_shutdown()
