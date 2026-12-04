@@ -150,8 +150,9 @@ class ObstacleStop(Node):
             f'for {self.gate.clear_time:.2f} s')
         self.command = None
         self.command_time = None
-        self.previous_state = None   # (motion, blocked) last logged
         self.previous_missing = None
+        self.previous_blocked = {}   # forward/reverse state last logged
+        self.previous_command = None # (motion, held) last logged
 
         self.declare_parameter('lidar_x', Parameter.Type.DOUBLE)   # from agv_description geometry
         self.declare_parameter('bumper_x', Parameter.Type.DOUBLE)
@@ -246,22 +247,30 @@ class ObstacleStop(Node):
                 self.get_logger().info('all sensors reporting')
             self.previous_missing = missing
 
-        state = (wanted, wanted is not None and blocked[wanted])
-        if wanted is not None and state != self.previous_state:
-            if state[1]:
-                name, distance = self.gate.closest(wanted)
-                if name is None or missing:
-                    why = 'sensor data missing'
-                elif distance <= self.gate.stop_distance:
-                    why = f'{name} {distance:.2f} m'
-                else:
-                    why = (f'waiting for {self.gate.clear_distance:.2f} m clear for '
-                           f'{self.gate.clear_time:.2f} s (nearest {name} {distance:.2f} m)')
-                self.get_logger().info(f'HOLD {wanted}: {why}')
-            else:
-                self.get_logger().info(f'CLEAR {wanted}')
-        self.previous_state = state
+        # Obstacle state per direction, logged whether or not a command is coming in. Spin is
+        # held whenever either of these is, so it is not logged on its own. While data is
+        # missing the warning above says why everything is held.
+        if not missing:
+            for group in ('forward', 'reverse'):
+                if blocked[group] != self.previous_blocked.get(group):
+                    if blocked[group]:
+                        self.get_logger().info(f'HOLD {group}: {self.hold_reason(group)}')
+                    else:
+                        self.get_logger().info(f'CLEAR {group}')
+                    self.previous_blocked[group] = blocked[group]
 
+        # Whether a drive command is being passed on or held back.
+        command = (wanted, wanted is not None and blocked[wanted])
+        if wanted is not None and command != self.previous_command:
+            self.get_logger().info(f'{wanted} command {"held" if command[1] else "passed"}')
+        self.previous_command = command
+
+    def hold_reason(self, group):
+        name, distance = self.gate.closest(group)
+        if distance <= self.gate.stop_distance:
+            return f'{name} {distance:.2f} m'
+        return (f'waiting for {self.gate.clear_distance:.2f} m clear for '
+                f'{self.gate.clear_time:.2f} s (nearest {name} {distance:.2f} m)')
 
 def main():
     # Ctrl-C raises KeyboardInterrupt without shutting ROS down first, so the final zero

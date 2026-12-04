@@ -57,7 +57,10 @@ motion at `stop_distance` (0.30 m) and releases it once those readings have been
 `clear_distance` (0.40 m) for `clear_time` (0.5 s); a reading between the two keeps it where it
 is. Each direction has its own state, so the robot can reverse away from an obstacle in front
 at once. These are in the `obstacle_stop` section of `config/robot.yaml`; rebuild `agv_bringup`
-after changing them. It logs `HOLD <direction>: <sensor> <distance>` and `CLEAR <direction>`.
+after changing them. It logs `HOLD forward|reverse: <sensor> <distance>` and `CLEAR forward|reverse`
+whenever a direction changes state, even with no command coming in, and `<direction> command
+held` or `passed` when a command arrives. No command lines while you drive means the commands are
+not reaching `/cmd_vel_raw` (check the teleop remap).
 Missing or stale data from any sensor (0.3 s for the ultrasonics, 0.5 s for the lidar) holds
 every motion and logs `no fresh data from ...`, so check `ros2 topic hz /scan` (about 7 Hz) and
 each `/ultrasonic/<corner>` (about 10 Hz) first.
