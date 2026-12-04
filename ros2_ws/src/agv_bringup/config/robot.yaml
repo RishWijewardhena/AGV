@@ -4,6 +4,11 @@ line_follower:
   ros__parameters:
     use_sim_time: false
     speed: 0.05               # m/s, first floor tests
+    # Steering gains for this robot; the code defaults (8.0, 1.0) are for the simulation.
+    # 4.0/0.5 followed 1.2 m of straight tape cleanly at 0.05 m/s (2026-12-04); retune
+    # before running faster (damping falls below 1 near 0.3 m/s).
+    kp: 4.0                   # rad/s per metre of tape offset
+    ka: 0.5                   # rad/s per radian of tape angle
     # Set to a measured real-site route map before running station missions.
     route_map_file: ''
 
