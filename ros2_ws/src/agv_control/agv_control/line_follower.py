@@ -15,10 +15,14 @@ from naviq_msgs.msg import TrackDetection, Navicode
 from agv_interfaces.action import Explore
 from agv_control.mission_planner import load_route_map, plan_mission
 from agv_control.junction import JunctionDetector
+from agv_control.tape_watch import TapeWatch
 from std_msgs.msg import String
 from agv_control import map_builder, route_planner
 from agv_control.explorer import Explorer
 from agv_control.trip import parse_event, yaw
+
+
+STRENGTH = {0: 'none', 1: 'weak', 2: 'medium', 3: 'strong'}   # TrackDetection.strength
 
 
 class Follower(Node):
@@ -33,6 +37,7 @@ class Follower(Node):
         self.junctions =JunctionDetector()
         self.w = 0.0
         self.lost = 0
+        self.tape = TapeWatch(hold=10)           # 0.1 s at 100 Hz before a change is logged
         # The MTS160 driver publishes best effort; a reliable subscriber would get nothing.
         self.create_subscription(TrackDetection, 'mts160/track', self.on_track,
                                  qos_profile_sensor_data)
@@ -161,6 +166,7 @@ class Follower(Node):
             self.state_start = self.get_clock().now()
 
     def on_track(self, msg):
+        self.log_tape(msg)
         if self.goal is not None and self.goal.is_cancel_requested and self.state != 'IDLE':
             self.finish_explore(False, 'cancelled')
 
@@ -206,6 +212,16 @@ class Follower(Node):
                     self.get_logger().info('back on the tape')
 
         self.pub.publish(cmd)
+
+    def log_tape(self, msg):
+        change = self.tape.update(msg.tape_detected)
+        if change:
+            self.get_logger().info(
+                f'tape detected: strength {STRENGTH.get(msg.strength, msg.strength)} '
+                f'({msg.strength}), position {msg.left.position_mm:.0f} mm, '
+                f'angle {msg.left.angle_deg:.0f} deg')
+        elif change is False:
+            self.get_logger().info('tape not detected')
 
     def reset_junctions(self):
         self.junctions.reset()
@@ -256,11 +272,14 @@ class Follower(Node):
                 cmd.linear.x = speed
                 cmd.angular.z = self.w
             else:
-                self.get_logger().info('tape lost, stopping', once=True)
+                if self.lost == 50:
+                    self.get_logger().info('tape lost for 0.5 s, stopping')
                 if self.explorer is not None:
                     self.finish_explore(False, 'tape lost')
             self.pub.publish(cmd)                # after that: zero, so it stops
             return
+        if self.lost >= 50:
+            self.get_logger().info('tape found again, following')
         self.lost = 0
 
         self.count_junctions(msg)
