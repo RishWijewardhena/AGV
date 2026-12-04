@@ -96,8 +96,11 @@ Bench scripts and this node must never have the port open at the same time.
 ## Bench commissioning (wheels lifted, emergency stop at hand)
 
 1. **Directions.** Run your bench `test_speed_control.py` with a small speed, for example `cmds = [10, 10]`.
-   For each wheel, note whether +10 r/min turns it forward (towards the MTS160 end). If it does, set that
-   wheel's direction to +1; if not, set it to −1. A mirrored mount usually gives left +1 and right −1.
+   First check that the driver's left channel really drives the robot's **left** wheel (seen from
+   behind): forward and backward still work with the channels swapped, but every turn is mirrored.
+   Then, for each wheel, note whether +10 r/min turns it forward (towards the MTS160 end). If it
+   does, set that wheel's direction to +1; if not, set it to −1. A mirrored mount gives one wheel
+   −1; on this robot it is the left one.
 2. **Counts per revolution.** Start the driver:
    ```bash
    ros2 launch zlac8015d_driver driver.launch.py
@@ -112,7 +115,9 @@ Bench scripts and this node must never have the port open at the same time.
    ros2 service call /zlac8015d/enable std_srvs/srv/SetBool "{data: true}"
    ros2 run teleop_twist_keyboard teleop_twist_keyboard
    ```
-   Forward should turn both wheels forward; a left turn should speed up the right wheel. Releasing
+   Forward should turn both wheels forward; a left turn should speed up the physical right wheel. On the
+   floor, `ros2 topic pub -r 10 -t 20 /cmd_vel geometry_msgs/msg/Twist "{angular: {z: 0.3}}"` must
+   turn the robot anticlockwise seen from above (about 35°). Releasing
    the keys should stop the wheels within 0.3 s.
 4. **Status.** `ros2 topic echo /diagnostics` shows the measured cycle rate and any faults.
 
