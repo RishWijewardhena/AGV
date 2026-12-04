@@ -4,16 +4,17 @@
 class JunctionDetector:
     '''Turn the MTS160 track stream into junction events'''
 
-    def __init__(self, start=5, end=20, merge_gap=40, same_mm=15, same_deg=10):
+    def __init__(self, start=5, end=20, merge_gap=40, same_mm=15):
         ''' thresholds,counters in junction and a running sum of angle differences '''
 
         self.start = start            # two-track messages in a row to enter a junction
         self.end = end                # single-track messages in a row to leave it
         self.merge_gap = merge_gap    # mm; a second track first seen this far away is a merge
-        # On one tape the real MTS160 reports left and right a few mm and degrees apart
-        # (seen up to 11 mm and 6 deg), so its exact single_track flag is not used.
+        # On one tape the real MTS160 reports left and right a few mm apart (seen up to
+        # 11 mm), so its exact single_track flag is not used. Their angles differ by 6-12 deg
+        # on straight tape, so only the position gap decides; a real second tape is always
+        # at least a tape width (25 mm) away. The angles still classify fork and merge.
         self.same_mm = same_mm
-        self.same_deg = same_deg
         self.reset()
 
     def reset(self):
@@ -23,16 +24,15 @@ class JunctionDetector:
         self.angle_sum = 0.0
         self.first_gap = None
 
-    def one_tape(self, left_pos, left_angle, right_pos, right_angle):
+    def one_tape(self, left_pos, right_pos):
         '''True when the two reported tracks are close enough to be the same tape.'''
-        return (abs(right_pos - left_pos) <= self.same_mm
-                and abs(right_angle - left_angle) <= self.same_deg)
+        return abs(right_pos - left_pos) <= self.same_mm
 
     def update(self, left_pos, left_angle, right_pos, right_angle):
         '''Feed one track message. Returns 'start', ('end', kind) or None.
         kind is 'fork', 'merge' or 'unknown'.'''
 
-        if self.one_tape(left_pos, left_angle, right_pos, right_angle):
+        if self.one_tape(left_pos, right_pos):
             self.narrow += 1
             self.wide = 0
             if not self.in_junction:          # a short flicker outside a junction: forget it

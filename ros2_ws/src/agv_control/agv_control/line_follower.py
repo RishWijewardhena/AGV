@@ -34,11 +34,9 @@ class Follower(Node):
         self.declare_parameter('kp', 8.0)        # rad/s per metre of tape offset
         self.declare_parameter('ka', 1.0)        # rad/s per radian of tape angle
         self.route_i = 0                         # which junction we are at
-        # Left and right tracks this close count as one tape (mm, deg).
+        # Left and right tracks this close (mm) count as one tape.
         self.declare_parameter('same_track_mm', 15.0)
-        self.declare_parameter('same_track_deg', 10.0)
-        self.junctions =JunctionDetector(same_mm=self.get_parameter('same_track_mm').value,
-                                         same_deg=self.get_parameter('same_track_deg').value)
+        self.junctions =JunctionDetector(same_mm=self.get_parameter('same_track_mm').value)
         self.w = 0.0
         self.lost = 0
         self.tape = TapeWatch(hold=10)           # 0.1 s at 100 Hz before a change is logged
@@ -288,8 +286,7 @@ class Follower(Node):
 
         self.count_junctions(msg)
         left, right = msg.left, msg.right
-        if self.junctions.one_tape(left.position_mm, left.angle_deg,
-                                   right.position_mm, right.angle_deg):
+        if self.junctions.one_tape(left.position_mm, right.position_mm):
             position = (left.position_mm + right.position_mm) / 2   # one tape: its middle
             angle = (left.angle_deg + right.angle_deg) / 2
         else:
