@@ -26,7 +26,8 @@ def generate_launch_description():
                                           'zlac8015d_driver/config/zlac8015d.yaml'),
         DeclareLaunchArgument('enable_follower', default_value='false',
                               description='Enable only after hardware commissioning'),
-        DeclareLaunchArgument('targets', default_value='[]',
+        # [''] = no targets; an empty [] has no type and leaves the parameter unset.
+        DeclareLaunchArgument('targets', default_value="['']",
                               description='Station targets from the configured real-site route map'),
         LogInfo(msg='Motors and follower are disabled by default. The IMU driver is not '
                     'launched here yet.'),
