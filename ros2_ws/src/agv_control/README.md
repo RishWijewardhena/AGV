@@ -22,6 +22,11 @@ dependency on Gazebo, RViz, simulated pose, or `agv_sim`.
 - `mission_planner.py`: L/R route planning from station codes and loop distances,
   used when no taught map is given.
 - `junction.py`: fork/merge/unknown events from the MTS160 track stream.
+  The real MTS160 reports the left and right tracks of a single tape a few mm and degrees
+  apart (up to 11 mm and 6° seen on the robot), so the driver's exact `single_track` flag
+  is not used: tracks within `same_track_mm` (15) and `same_track_deg` (10) count as one
+  tape, and the follower steers on their middle. In simulation two tracks are never closer
+  than one tape width (25 mm), so simulated junctions are unchanged.
 
 Configuration in `config/`:
 

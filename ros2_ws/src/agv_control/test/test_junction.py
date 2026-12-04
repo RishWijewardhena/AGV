@@ -4,7 +4,7 @@ import unittest
 
 from agv_control.junction import JunctionDetector
 
-ONE = (True, 0, 0, 0, 0)                 # (single_track, left mm, left deg, right mm, right deg)
+ONE = (0, 0, 0, 0)                       # (left mm, left deg, right mm, right deg)
 
 
 def feed(messages, detector=None):
@@ -19,50 +19,67 @@ def junction(two_track, n=40):
 class JunctionTests(unittest.TestCase):
 
     def test_fork_branch_right(self):        # manual figure 15
-        self.assertEqual(feed(junction((False, 0, 0, 5, 30))), ['start', ('end', 'fork')])
+        self.assertEqual(feed(junction((0, 0, 5, 30))), ['start', ('end', 'fork')])
 
     def test_fork_branch_left(self):
-        self.assertEqual(feed(junction((False, -5, -30, 0, 0))), ['start', ('end', 'fork')])
+        self.assertEqual(feed(junction((-5, -30, 0, 0))), ['start', ('end', 'fork')])
 
     def test_merge_from_right(self):         # manual figure 16
-        self.assertEqual(feed(junction((False, 0, 0, 80, -30))), ['start', ('end', 'merge')])
+        self.assertEqual(feed(junction((0, 0, 80, -30))), ['start', ('end', 'merge')])
 
     def test_merge_from_left(self):
-        self.assertEqual(feed(junction((False, -80, 30, 0, 0))), ['start', ('end', 'merge')])
+        self.assertEqual(feed(junction((-80, 30, 0, 0))), ['start', ('end', 'merge')])
 
     def test_signs_disagree_is_unknown(self):
-        self.assertEqual(feed(junction((False, 0, 0, 80, 30))), ['start', ('end', 'unknown')])
+        self.assertEqual(feed(junction((0, 0, 80, 30))), ['start', ('end', 'unknown')])
 
     def test_first_gap_is_taken_when_the_track_appears(self):
         # a fork: 5 mm at first, then the tracks spread to 70 mm
-        spreading = [(False, 0, 0, 5 + 2 * i, 30) for i in range(35)]
+        spreading = [(0, 0, 5 + 2 * i, 30) for i in range(35)]
         self.assertEqual(feed([ONE] * 10 + spreading + [ONE] * 25), ['start', ('end', 'fork')])
 
     def test_start_and_end_timing(self):
         detector = JunctionDetector()
-        events = [detector.update(*m) for m in junction((False, 0, 0, 5, 30))]
+        events = [detector.update(*m) for m in junction((0, 0, 5, 30))]
         self.assertEqual(events.index('start'), 10 + 4)          # 5th two-track message
         self.assertEqual(events.index(('end', 'fork')), 50 + 19)  # 20th single-track message
 
     def test_short_flicker_is_ignored(self):
-        self.assertEqual(feed([ONE] * 10 + [(False, 0, 0, 80, -30)] * 3 + [ONE] * 25), [])
+        self.assertEqual(feed([ONE] * 10 + [(0, 0, 80, -30)] * 3 + [ONE] * 25), [])
 
     def test_flicker_does_not_leak_into_the_next_junction(self):
-        flicker = [(False, 0, 0, 80, -30)] * 3 + [ONE] * 5   # merge-like noise
-        self.assertEqual(feed([ONE] * 10 + flicker + junction((False, 0, 0, 5, 30))),
+        flicker = [(0, 0, 80, -30)] * 3 + [ONE] * 5   # merge-like noise
+        self.assertEqual(feed([ONE] * 10 + flicker + junction((0, 0, 5, 30))),
                          ['start', ('end', 'fork')])
 
     def test_short_gap_inside_a_junction_is_one_junction(self):
-        two = (False, 0, 0, 5, 30)
+        two = (0, 0, 5, 30)
         messages = [ONE] * 10 + [two] * 20 + [ONE] * 5 + [two] * 20 + [ONE] * 25
         self.assertEqual(feed(messages), ['start', ('end', 'fork')])
 
     def test_reset_cancels_the_junction(self):
         detector = JunctionDetector()
-        events = feed([ONE] * 10 + [(False, 0, 0, 5, 30)] * 20, detector)
+        events = feed([ONE] * 10 + [(0, 0, 5, 30)] * 20, detector)
         detector.reset()
         events += feed([ONE] * 25, detector)
         self.assertEqual(events, ['start'])
+
+    def test_real_single_tape_spread_is_not_a_junction(self):
+        # readings on one straight tape (robot, 2026-12-03/04): left and right differ slightly
+        readings = [(-5, -1, -4, 2), (-1, -3, 10, 3), (-8, 4, -6, -2)]
+        self.assertEqual(feed([r for r in readings for _ in range(100)]), [])
+
+    def test_tolerance_limits(self):
+        detector = JunctionDetector(same_mm=15, same_deg=10)
+        self.assertTrue(detector.one_tape(0, 0, 15, 10))
+        self.assertFalse(detector.one_tape(0, 0, 16, 0))
+        self.assertFalse(detector.one_tape(0, 0, 0, 11))
+        self.assertFalse(detector.one_tape(0, 0, 25, 12))    # closest two-track in the sim
+
+    def test_wider_tolerance_is_configurable(self):
+        spread = [(-10, 0, 10, 0)] * 50                      # 20 mm apart
+        self.assertEqual(feed(spread), ['start'])
+        self.assertEqual(feed(spread, JunctionDetector(same_mm=25)), [])
 
 
 if __name__ == '__main__':

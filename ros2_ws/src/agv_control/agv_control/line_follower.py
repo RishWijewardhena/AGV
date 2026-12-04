@@ -34,7 +34,11 @@ class Follower(Node):
         self.declare_parameter('kp', 8.0)        # rad/s per metre of tape offset
         self.declare_parameter('ka', 1.0)        # rad/s per radian of tape angle
         self.route_i = 0                         # which junction we are at
-        self.junctions =JunctionDetector()
+        # Left and right tracks this close count as one tape (mm, deg).
+        self.declare_parameter('same_track_mm', 15.0)
+        self.declare_parameter('same_track_deg', 10.0)
+        self.junctions =JunctionDetector(same_mm=self.get_parameter('same_track_mm').value,
+                                         same_deg=self.get_parameter('same_track_deg').value)
         self.w = 0.0
         self.lost = 0
         self.tape = TapeWatch(hold=10)           # 0.1 s at 100 Hz before a change is logged
@@ -235,9 +239,9 @@ class Follower(Node):
         return route[min(self.route_i, len(route) - 1)]   # past the end: keep the last choice
 
     def count_junctions(self, msg):
-        event =self.junctions.update(msg.single_track, msg.left.position_mm, msg.left.angle_deg, msg.right.position_mm, msg.right.angle_deg)
-        if (self.explorer is not None and not msg.single_track
-                and self.junctions.wide == 1 and not self.junctions.in_junction):
+        event =self.junctions.update(msg.left.position_mm, msg.left.angle_deg, msg.right.position_mm, msg.right.angle_deg)
+        if (self.explorer is not None
+                and self.junctions.wide == 1 and not self.junctions.in_junction):   # first two-track message
             self.explore_side = self.pick_side(msg)
 
         if event == 'start':
@@ -283,10 +287,17 @@ class Follower(Node):
         self.lost = 0
 
         self.count_junctions(msg)
-        track = msg.left if self.side() == 'L' else msg.right
+        left, right = msg.left, msg.right
+        if self.junctions.one_tape(left.position_mm, left.angle_deg,
+                                   right.position_mm, right.angle_deg):
+            position = (left.position_mm + right.position_mm) / 2   # one tape: its middle
+            angle = (left.angle_deg + right.angle_deg) / 2
+        else:
+            track = left if self.side() == 'L' else right
+            position, angle = track.position_mm, track.angle_deg
 
-        e = -track.position_mm / 1000.0          # MTS +right -> ROS +left, metres
-        a = -math.radians(track.angle_deg)       # same sign flip for the angle
+        e = -position / 1000.0                   # MTS +right -> ROS +left, metres
+        a = -math.radians(angle)                 # same sign flip for the angle
         w = self.get_parameter('kp').value * e + self.get_parameter('ka').value * a
         self.w = max(-1.5, min(1.5, w))
 
