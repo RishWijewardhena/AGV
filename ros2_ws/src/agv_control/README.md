@@ -7,7 +7,7 @@ dependency on Gazebo, RViz, simulated pose, or `agv_sim`.
   and the `~/explore` action server. A turn-around ends when the tape is centred under the
   MTS160 after at least 150° of turn, measured from the `/wheel/odom` heading (the gyro when
   there is one). Past `max_turn` (220°) without tape it stops.
-- `obstacle_stop`: stop-and-wait gate using four `sensor_msgs/Range` topics.
+- `obstacle_stop`: stop-and-wait gate on four `sensor_msgs/Range` topics and the lidar; it checks only the side the robot is driving toward.
 - `wheel_odometry`: `/wheel/odom` and the `odom → base_link` transform from the drive-wheel
   joint angles (`odometry.py`); wheel size and spacing come from `agv_description`. With
   `imu_topic` set, the heading comes from the gyro and the wheels give only the distance.

@@ -13,6 +13,14 @@ from sensor_msgs.msg import LaserScan
 NAMES =('front_left', 'front_right', 'rear_left', 'rear_right')
 SOURCES=NAMES+('lidar_front',)
 
+# Which readings can stop each kind of motion. The lidar only checks ahead of the bumper;
+# a spin swings both ends of the body round, so it needs all of them.
+GROUPS = {
+    'forward': ('front_left', 'front_right', 'lidar_front'),
+    'reverse': ('rear_left', 'rear_right'),
+    'spin': SOURCES,
+}
+
 # Gate settings; ObstacleStop declares each as a parameter with these defaults.
 GATE_DEFAULTS = {
     'stop_distance': 0.40,       # m: any reading this close or closer stops the robot
@@ -21,6 +29,17 @@ GATE_DEFAULTS = {
     'ultrasonic_timeout': 0.30,  # s: an older ultrasonic reading counts as missing
     'lidar_timeout': 0.50,       # s: an older scan counts as missing
 }
+
+
+def motion(command):
+    """The GROUPS key for a Twist, or None when it asks for no motion."""
+    if command.linear.x > 0:
+        return 'forward'
+    if command.linear.x < 0:
+        return 'reverse'
+    if command.angular.z != 0:
+        return 'spin'
+    return None
 
 def front_gap(ranges,angle_min,angle_increment,range_min,range_max,lidar_x,bumper_x,half_width):
     """
@@ -47,7 +66,11 @@ def front_gap(ranges,angle_min,angle_increment,range_min,range_max,lidar_x,bumpe
     return gap
 
 class StopGate:
-    """ decide whether the ultrasonic sensor permits the movements"""
+    """Decide, for each kind of motion, whether the readings permit it.
+
+    Each GROUPS entry has its own stop/clear state, so a held direction does not hold the
+    others. Missing or stale data from any sensor stops every motion: it means a fault.
+    """
 
     def __init__(self, stop_distance=GATE_DEFAULTS['stop_distance'],
                  clear_distance=GATE_DEFAULTS['clear_distance'],
@@ -65,44 +88,52 @@ class StopGate:
         self.max_age = {name: ultrasonic_timeout for name in NAMES}
         self.max_age['lidar_front'] = lidar_timeout
         self.readings ={}
-        self.blocked =True
-        self.clear_since=None
-
+        self.blocked = dict.fromkeys(GROUPS, True)
+        self.clear_since = dict.fromkeys(GROUPS)
 
     def update(self, name, distance,stamp):
         self.readings[name] = (distance,stamp)
 
         if distance is None or distance <= self.stop_distance:
-            self.blocked = True
-            self.clear_since = None
+            for group, names in GROUPS.items():
+                if name in names:
+                    self.blocked[group] = True
+                    self.clear_since[group] = None
 
+    def missing(self, now):
+        """Sources with no reading, a NaN reading (None) or a stale one."""
+        return [name for name in SOURCES
+                if name not in self.readings
+                or self.readings[name][0] is None
+                or not 0 <= now - self.readings[name][1] <= self.max_age[name]]
 
-    def is_blocked(self, now):
-        healthy = all(
-            name in self.readings
-            and self.readings[name][0] is not None
-            and 0 <= now - self.readings[name][1] <= self.max_age[name]
-            for name in SOURCES
-        )
+    def closest(self, group):
+        """(name, distance) of the nearest reading that can stop this motion."""
+        return min(((name, self.readings[name][0]) for name in GROUPS[group]
+                    if name in self.readings and self.readings[name][0] is not None),
+                   key=lambda item: item[1], default=(None, None))
 
-        if not healthy or any(
-            self.readings[name][0] <= self.stop_distance for name in SOURCES
-        ):
-            self.blocked = True
-            self.clear_since = None
-            return True
+    def refresh(self, now):
+        """Update every group's state; return {group: held}."""
+        faulty = bool(self.missing(now))
 
-        if self.blocked:
-            if all(self.readings[name][0] >= self.clear_distance for name in SOURCES):
-                if self.clear_since is None or now < self.clear_since:
-                    self.clear_since = now
+        for group, names in GROUPS.items():
+            distances = [] if faulty else [self.readings[n][0] for n in names]
 
-                if now - self.clear_since >= self.clear_time:
-                    self.blocked = False
-            else:
-                self.clear_since = None
+            if faulty or any(d <= self.stop_distance for d in distances):
+                self.blocked[group] = True
+                self.clear_since[group] = None
+            elif self.blocked[group]:
+                if all(d >= self.clear_distance for d in distances):
+                    if self.clear_since[group] is None or now < self.clear_since[group]:
+                        self.clear_since[group] = now
 
-        return self.blocked
+                    if now - self.clear_since[group] >= self.clear_time:
+                        self.blocked[group] = False
+                else:
+                    self.clear_since[group] = None
+
+        return dict(self.blocked)
 
 
 class ObstacleStop(Node):
@@ -119,7 +150,8 @@ class ObstacleStop(Node):
             f'for {self.gate.clear_time:.2f} s')
         self.command = None
         self.command_time = None
-        self.previous_blocked = None
+        self.previous_state = None   # (motion, blocked) last logged
+        self.previous_missing = None
 
         self.declare_parameter('lidar_x', Parameter.Type.DOUBLE)   # from agv_description geometry
         self.declare_parameter('bumper_x', Parameter.Type.DOUBLE)
@@ -186,30 +218,49 @@ class ObstacleStop(Node):
 
     def tick(self):
         now = self.seconds()
-        blocked = self.gate.is_blocked(now)
 
         command_fresh = (
             self.command is not None
             and self.command_time is not None
             and 0 <= now - self.command_time <= 0.30
         )
+        wanted = motion(self.command) if command_fresh else None
+        # Refresh every direction each tick, so a direction that has been clear long
+        # enough passes at once when the command switches to it.
+        blocked = self.gate.refresh(now)
 
         output = Twist()
 
-        if not blocked and command_fresh:
+        if wanted is not None and not blocked[wanted]:
             output = self.command
 
         self.publisher.publish(output)
+        self.log_changes(now, wanted, blocked)
 
-        if blocked != self.previous_blocked:
-            if blocked:
-                self.get_logger().info(
-                    'HOLD: obstacle or unavailable sensor data'
-                )
+    def log_changes(self, now, wanted, blocked):
+        missing = self.gate.missing(now)
+        if missing != self.previous_missing:
+            if missing:
+                self.get_logger().warning(f'no fresh data from {", ".join(missing)}: HOLD')
             else:
-                self.get_logger().info('CLEAR: motion permitted')
+                self.get_logger().info('all sensors reporting')
+            self.previous_missing = missing
 
-            self.previous_blocked = blocked
+        state = (wanted, wanted is not None and blocked[wanted])
+        if wanted is not None and state != self.previous_state:
+            if state[1]:
+                name, distance = self.gate.closest(wanted)
+                if name is None or missing:
+                    why = 'sensor data missing'
+                elif distance <= self.gate.stop_distance:
+                    why = f'{name} {distance:.2f} m'
+                else:
+                    why = (f'waiting for {self.gate.clear_distance:.2f} m clear for '
+                           f'{self.gate.clear_time:.2f} s (nearest {name} {distance:.2f} m)')
+                self.get_logger().info(f'HOLD {wanted}: {why}')
+            else:
+                self.get_logger().info(f'CLEAR {wanted}')
+        self.previous_state = state
 
 
 def main():

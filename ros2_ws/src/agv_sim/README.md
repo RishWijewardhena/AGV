@@ -146,11 +146,11 @@ spurs. Keep `SPURS` in counter-clockwise order. When adding a station, also:
 - **TF:** `wheel_odometry` publishes `odom → base_link`, as on the real robot; `robot_state_publisher` publishes the wheels, casters and sensor frames from `/joint_states`. `DiffDrive`'s own odometry stays inside Gazebo.
 - **Virtual MTS160** (`gazebo_mts160`): uses the same `read_mts160` and marker maths as `sim_node`, but takes the pose from Gazebo's physics instead of integrating `/cmd_vel`. The mounting position is the `mts160_x` parameter, 0.30 m ahead of the axle (the CAD housing centre) from `geometry.yaml`.
 - **Obstacle stop** (`agv_control/obstacle_stop`): the only `/cmd_vel` publisher.
-  - It holds the robot when any of the 4 sensors reads 0.40 m or less, or when sensor data is missing or older than 0.3 s.
-  - It resumes after all 4 sensors read at least 0.55 m for 0.5 s.
+  - Only the sensors on the side it is driving toward count: forward checks the two front ultrasonics and the lidar ahead of the bumper, reverse the two rear ultrasonics, and a spin on the spot all of them.
+  - It holds a motion when one of its sensors reads 0.40 m or less, and resumes it after they all read at least 0.55 m for 0.5 s. Each direction has its own state, so the robot can back away from an obstacle in front at once.
+  - Missing data, or data older than 0.3 s, from any sensor holds every motion.
   - These are `obstacle_stop`'s defaults (`stop_distance`, `clear_distance`, `clear_time`); the robot sets 0.30 and 0.40 m in `agv_bringup/config/robot.yaml`.
-  - All 4 sensors count, whatever the direction of travel.
-- To test the stop, drop a box in front of the robot with Gazebo's box tool. The `obstacle_stop` log shows `HOLD` and then `CLEAR`.
+- To test the stop, drop a box in front of the robot with Gazebo's box tool. The `obstacle_stop` log shows `HOLD forward: <sensor> <distance>` and then `CLEAR forward`.
 
 Gazebo's `DiffDrive` keeps the last command it received. `obstacle_stop` sends zero when commands stop, so keep it running until the robot has stopped.
 

@@ -50,13 +50,17 @@ Teleoperate on `/cmd_vel_raw`, so obstacle stopping is not bypassed:
 ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/cmd_vel_raw
 ```
 
-`obstacle_stop` passes `/cmd_vel_raw` on only while all four ultrasonics and the lidar are fresh
-(0.3 s and 0.5 s). It stops at `stop_distance` (0.30 m) and releases once every reading has been
-at least `clear_distance` (0.40 m) for `clear_time` (0.5 s); a reading between the two keeps it
-where it is. These are in the `obstacle_stop` section of `config/robot.yaml`; rebuild
-`agv_bringup` after changing them. It logs `HOLD` and `CLEAR` when the state changes. A missing
-sensor keeps it at `HOLD`, so check `ros2 topic hz /scan` (about 7 Hz) and each
-`/ultrasonic/<corner>` (about 10 Hz) first.
+`obstacle_stop` passes `/cmd_vel_raw` on only when the sensors on the side the robot is driving
+toward are clear: forward checks `front_left`, `front_right` and the lidar ahead of the bumper;
+reverse checks `rear_left` and `rear_right`; a spin on the spot checks all five. It holds a
+motion at `stop_distance` (0.30 m) and releases it once those readings have been at least
+`clear_distance` (0.40 m) for `clear_time` (0.5 s); a reading between the two keeps it where it
+is. Each direction has its own state, so the robot can reverse away from an obstacle in front
+at once. These are in the `obstacle_stop` section of `config/robot.yaml`; rebuild `agv_bringup`
+after changing them. It logs `HOLD <direction>: <sensor> <distance>` and `CLEAR <direction>`.
+Missing or stale data from any sensor (0.3 s for the ultrasonics, 0.5 s for the lidar) holds
+every motion and logs `no fresh data from ...`, so check `ros2 topic hz /scan` (about 7 Hz) and
+each `/ultrasonic/<corner>` (about 10 Hz) first.
 
 **Lidar direction.** `obstacle_stop` checks only the lidar points ahead of the bumper. In RViz
 (fixed frame `base_link`, add `/scan` and the robot model), hold a hand in front of the robot: the
