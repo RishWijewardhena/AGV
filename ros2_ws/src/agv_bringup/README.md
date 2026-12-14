@@ -147,6 +147,13 @@ sudo systemctl restart mosquitto
 mosquitto_sub -h localhost -u agv1 -P <password> -t '#' -v  # watch everything
 ```
 
+For testing there is also a small window, `scripts/mqtt_dashboard.py` (Tkinter, no ROS): a
+panel per AGV with its online state and self-test results, and the raw messages below.
+
+```bash
+python3 src/agv_bringup/scripts/mqtt_dashboard.py --host localhost --user agv1   # asks for the password
+```
+
 Set `host` in the robot's site file to the laptop's address (`hostname -I`); both must be on
 the same network, and a firewall must let port 1883 in (`sudo ufw allow 1883` if ufw is on).
 A server broker should use TLS: `tls: true`, `port: 8883` and its CA in `ca_file`.
