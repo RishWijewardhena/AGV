@@ -22,6 +22,14 @@ obstacle_stop:
     # Not below about 0.30 m: closer than 0.35 m a thin object straight ahead falls
     # between the two front ultrasonic cones, and the lidar only sees at 31.7 cm height.
 
+# Start-up self-test (agv_bringup/self_test.py). The robot must stand still on the tape, and the
+# turn (5 deg left and back) needs the motors: robot.launch.py enable_motors:=true.
+self_test:
+  ros__parameters:
+    run_at_start: true
+    move_wheels: true
+    buzzer_pin: 24            # relay K3 (PCB/README.md)
+
 # Naviq MTS160 on SocketCAN can0, node 10 (the driver's defaults).
 mts160:
   ros__parameters:

@@ -48,6 +48,8 @@ def generate_launch_description():
              parameters=[{'robot_description': description}]),
         Node(package='agv_control', executable='obstacle_stop', output='screen',
              parameters=[config, geometry['obstacle_stop']]),
+        Node(package='agv_bringup', executable='self_test', name='self_test', output='screen',
+             parameters=[config, geometry['self_test']]),
         Node(package='agv_control', executable='line_follower', output='screen',
              condition=IfCondition(LaunchConfiguration('enable_follower')),
              parameters=[config], remappings=[('cmd_vel', '/cmd_vel_raw')],

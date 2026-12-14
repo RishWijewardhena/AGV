@@ -14,6 +14,7 @@ laptop in the same ROS domain.
 | `mts160` (`naviq_mts160`) | always | MTS160 on SocketCAN `can0`, node 10 → `/mts160/track`, `/mts160/navicode` |
 | `rplidar` (`rplidar_ros`) | always | RPLidar A1M8 on `/dev/ttyUSB0` → `/scan` in `lidar_link` |
 | `obstacle_stop` | always | `/cmd_vel_raw` → `/cmd_vel` |
+| `self_test` | always | start-up check of every sensor and the drive (below) → `/self_test/report` |
 | `zlac8015d` motor driver | `enable_motors:=true` | included from `zlac8015d_driver/launch/driver.launch.py` |
 | `line_follower` | `enable_follower:=true` | publishes `/cmd_vel_raw` |
 
@@ -83,6 +84,32 @@ sensor's left must give a positive `angular.z` on `/cmd_vel_raw`. `can0` must be
 
 The follower also needs the work listed in `../agv_control/README.md` before real station
 missions.
+
+## Start-up self-test
+
+`self_test` runs 5 s after start-up (`run_at_start`) and again for every goal of the
+`/self_test/run` action. Park the robot on the tape and keep it still; the follower must not be
+driving. Pass rules are in `agv_bringup/checks.py`.
+
+| Check | Passes when |
+|---|---|
+| `mts160` | `/mts160/track` arrives at 50 Hz or more, with tape under the sensor (`require_tape`) |
+| `ultrasonic` | all four corners fresh (0.3 s), none NaN (no I2C reply) or -inf (blocked) |
+| `lidar` | `/scan` fresh (1 s) and at least 30 % of its beams return a range |
+| `imu` | `/imu` at 50 Hz or more, gravity 1 g ± 10 % pointing up, gyro offsets within ±3 °/s |
+| `motor_driver` | `zlac8015d`'s `/diagnostics` OK: enabled, no fault (needs `enable_motors:=true`) |
+| `turn` | with `move_wheels`: 5° left and back through `/cmd_vel_raw`. Both wheels turn the right way, and the gyro agrees with the wheels within 20 %. Skipped when the motor driver isn't ready, a sensor `obstacle_stop` needs has failed, or an ultrasonic reading is closer than `clearance` (0.40 m). |
+
+Each run is latched on `/self_test/report` (`agv_interfaces/msg/SelfTestReport`). A failed run
+sounds the buzzer for `buzzer_time` (2 s) through relay K3 (`buzzer_pin`, GPIO24 per
+`PCB/README.md`; `-1` disables it).
+
+```bash
+ros2 topic echo --once /self_test/report --qos-durability transient_local
+ros2 action send_goal --feedback /self_test/run agv_interfaces/action/SelfTest "{move_wheels: false}"
+```
+
+A failed self-test does not yet stop the follower or `obstacle_stop`.
 
 ## Hardware checks (no ROS)
 

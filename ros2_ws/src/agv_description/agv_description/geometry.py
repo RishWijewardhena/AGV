@@ -24,4 +24,6 @@ def node_params(geometry):
         'zlac8015d': {'wheel_radius': geometry['wheel_radius'],
                       'wheel_separation': geometry['wheel_separation'],
                       'counts_per_rev': geometry['wheel_counts_per_rev']},
+        'self_test': {'wheel_radius': geometry['wheel_radius'],
+                      'wheel_separation': geometry['wheel_separation']},
     }

@@ -20,4 +20,8 @@ setup(
     maintainer_email='rish2001wijewardhana@gmail.com',
     description='Real-robot startup scaffold and hardware configuration',
     license='TODO: License declaration',
+    extras_require={'test': ['pytest']},
+    entry_points={'console_scripts': [
+        'self_test = agv_bringup.self_test:main',
+    ]},
 )
