@@ -15,6 +15,7 @@ laptop in the same ROS domain.
 | `rplidar` (`rplidar_ros`) | always | RPLidar A1M8 on `/dev/ttyUSB0` → `/scan` in `lidar_link` |
 | `obstacle_stop` | always | `/cmd_vel_raw` → `/cmd_vel` |
 | `self_test` | always | start-up check of every sensor and the drive (below) → `/self_test/report` |
+| `mqtt_bridge` | `site:=<file>` | the dashboard's MQTT broker (below) |
 | `zlac8015d` motor driver | `enable_motors:=true` | included from `zlac8015d_driver/launch/driver.launch.py` |
 | `line_follower` | `enable_follower:=true` | publishes `/cmd_vel_raw` |
 
@@ -110,6 +111,45 @@ ros2 action send_goal --feedback /self_test/run agv_interfaces/action/SelfTest "
 ```
 
 A failed self-test does not yet stop the follower or `obstacle_stop`.
+
+## Dashboard link (MQTT)
+
+`mqtt_bridge` is the only program on the robot that talks to the broker. It starts when
+`robot.launch.py` gets a site file, which holds this robot's company, location, AGV id and broker:
+
+```bash
+mkdir -p ~/agv && cp src/agv_bringup/config/site.example.yaml ~/agv/site.yaml   # then edit it
+printf 'MQTT_USERNAME=agv1\nMQTT_PASSWORD=...\n' > ~/agv/mqtt.env && chmod 600 ~/agv/mqtt.env
+ros2 launch agv_bringup robot.launch.py enable_motors:=true site:=$HOME/agv/site.yaml
+```
+
+Both files stay on the robot, out of git. Topics, all retained with QoS 1, under
+`<company>/<location>/agv_<id>/`:
+
+| Topic | Payload |
+|---|---|
+| `online` | `true` while connected; `false` on shutdown, or from the broker (last will) about 15 s after the link drops |
+| `initial_test/<part>` | `{"result": "pass" or "fail", "detail": "...", "time": "<UTC ISO 8601>"}` |
+
+The parts are `mts_160`, `ultrasonic_sensors`, `lidar`, `imu`, `motor_driver` and `encoders`
+(the turn). A part missing from the newest report (`encoders` when the turn was off) is cleared.
+After a reconnect the bridge sends `online` and the newest report again.
+
+### A test broker on a laptop
+
+```bash
+sudo apt install mosquitto mosquitto-clients
+sudo mosquitto_passwd -c /etc/mosquitto/passwd agv1        # asks for the password
+sudo chown mosquitto: /etc/mosquitto/passwd
+printf 'listener 1883 0.0.0.0\nallow_anonymous false\npassword_file /etc/mosquitto/passwd\n' \
+  | sudo tee /etc/mosquitto/conf.d/agv.conf
+sudo systemctl restart mosquitto
+mosquitto_sub -h localhost -u agv1 -P <password> -t '#' -v  # watch everything
+```
+
+Set `host` in the robot's site file to the laptop's address (`hostname -I`); both must be on
+the same network, and a firewall must let port 1883 in (`sudo ufw allow 1883` if ufw is on).
+A server broker should use TLS: `tls: true`, `port: 8883` and its CA in `ca_file`.
 
 ## Hardware checks (no ROS)
 

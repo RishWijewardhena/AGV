@@ -3,7 +3,8 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, LogInfo
 from launch.conditions import IfCondition
-from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import (Command, LaunchConfiguration, PathJoinSubstitution,
+                                  PythonExpression)
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
@@ -30,6 +31,9 @@ def generate_launch_description():
         # [''] = no targets; an empty [] has no type and leaves the parameter unset.
         DeclareLaunchArgument('targets', default_value="['']",
                               description='Station targets from the configured real-site route map'),
+        DeclareLaunchArgument('site', default_value='',
+                              description='Per-robot dashboard settings '
+                                          '(config/site.example.yaml); empty = no MQTT bridge'),
         LogInfo(msg='Motors and follower are disabled by default. wheel_odometry does not '
                     'use the IMU yet.'),
         # Each include in its own scope: all declare params_file, and an unscoped include
@@ -50,6 +54,10 @@ def generate_launch_description():
              parameters=[config, geometry['obstacle_stop']]),
         Node(package='agv_bringup', executable='self_test', name='self_test', output='screen',
              parameters=[config, geometry['self_test']]),
+        Node(package='agv_bringup', executable='mqtt_bridge', name='mqtt_bridge', output='screen',
+             parameters=[LaunchConfiguration('site')],
+             condition=IfCondition(PythonExpression(
+                 ["'", LaunchConfiguration('site'), "' != ''"]))),
         Node(package='agv_control', executable='line_follower', output='screen',
              condition=IfCondition(LaunchConfiguration('enable_follower')),
              parameters=[config], remappings=[('cmd_vel', '/cmd_vel_raw')],

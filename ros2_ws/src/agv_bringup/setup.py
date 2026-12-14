@@ -23,5 +23,6 @@ setup(
     extras_require={'test': ['pytest']},
     entry_points={'console_scripts': [
         'self_test = agv_bringup.self_test:main',
+        'mqtt_bridge = agv_bringup.mqtt_bridge:main',
     ]},
 )

@@ -1,0 +1,13 @@
+# Per-robot dashboard settings: copy to the robot (for example ~/agv/site.yaml), fill in, and
+# start with  ros2 launch agv_bringup robot.launch.py site:=$HOME/agv/site.yaml
+# The real file is not kept in git: it differs from AGV to AGV and site to site.
+mqtt_bridge:
+  ros__parameters:
+    company: company          # MQTT topics: <company>/<location>/agv_<agv_id>/...
+    location: site
+    agv_id: 1
+    host: 192.168.1.10        # the broker
+    port: 1883                # 8883 with tls
+    tls: false
+    ca_file: ''               # the broker's CA certificate (tls); empty = the system's CAs
+    credentials: ~/agv/mqtt.env   # MQTT_USERNAME=... and MQTT_PASSWORD=... lines; '' = none
