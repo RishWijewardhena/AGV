@@ -1,0 +1,6 @@
+# Check every sensor and the motor driver; with move_wheels, also turn 5 deg left and back.
+bool move_wheels
+---
+SelfTestReport report
+---
+Check check        # each check as it finishes
