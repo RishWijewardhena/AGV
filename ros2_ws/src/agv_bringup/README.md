@@ -10,6 +10,7 @@ laptop in the same ROS domain.
 | `robot_state_publisher` | always | `agv_description` URDF, so RViz shows the robot and its frames |
 | `wheel_odometry` | always | `joint_states` → `wheel/odom` and `odom → base_link` (wheels only until an IMU driver exists) |
 | `urm09` ultrasonic driver | always | included from `urm09_driver/launch/urm09.launch.py`; `/ultrasonic/<corner>` |
+| `bmi160` IMU driver | always | included from `bmi160_driver/launch/bmi160.launch.py`; `/imu` (not used by `wheel_odometry` yet) |
 | `mts160` (`naviq_mts160`) | always | MTS160 on SocketCAN `can0`, node 10 → `/mts160/track`, `/mts160/navicode` |
 | `rplidar` (`rplidar_ros`) | always | RPLidar A1M8 on `/dev/ttyUSB0` → `/scan` in `lidar_link` |
 | `obstacle_stop` | always | `/cmd_vel_raw` → `/cmd_vel` |
@@ -80,8 +81,8 @@ to the robot's left must read a negative `angle_deg` on `/mts160/track`, and tap
 sensor's left must give a positive `angular.z` on `/cmd_vel_raw`. `can0` must be up at
 500 kbit/s first.
 
-The IMU driver is not launched here yet. The follower also needs the work listed in
-`../agv_control/README.md` before real station missions.
+The follower also needs the work listed in `../agv_control/README.md` before real station
+missions.
 
 ## Hardware checks (no ROS)
 
