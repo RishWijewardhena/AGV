@@ -1,14 +1,16 @@
 """ROS 2 driver node for the Bosch BMI160 IMU (gyro + accelerometer) on I2C.
 
-Node ``bmi160``, the only node that talks to the BMI160. Every ``period`` it reads the gyro and
+Node ``bmi160``, the only node that talks to the BMI160. Every 0.02 s it reads the gyro and
 the accelerometer in one block and publishes ``sensor_msgs/Imu`` on ``/imu`` in frame
 ``imu_link``: angular velocity in rad/s and linear acceleration in m/s^2, both in the ROS
 convention (x forward, y left, z up). There is no orientation estimate, so
 ``orientation_covariance[0]`` is -1 (REP-145). The gyro offset is not removed here:
 ``wheel_odometry`` learns it while the wheels stand still.
 
-Registers and scales: docs/bmi160_datasheet.pdf (BST-BMI160-DS000). The sensor runs at its reset
-output data rate, 100 Hz for both (ACC_CONF and GYR_CONF = 0x28), with the gyro at +-250 deg/s
+Registers and scales: docs/bmi160_datasheet.pdf (BST-BMI160-DS000). Both sensors run at 50 Hz
+with the normal filter (ACC_CONF and GYR_CONF = 0x27; 3 dB cutoff 20.25 Hz accel, 20.8 Hz gyro),
+and the node reads each sample once: 50 Hz matches the motor driver's joint_states and uses half
+the I2C bus time of 100 Hz on the bus shared with the ultrasonics. The gyro is at +-250 deg/s
 (131.2 LSB per deg/s; the robot turns at up to 1.5 rad/s = 86 deg/s) and the accelerometer at
 +-2 g (16384 LSB per g).
 """
@@ -26,12 +28,13 @@ from sensor_msgs.msg import Imu
 PARAMETERS = {
     'bus': 1,                 # /dev/i2c-<bus>
     'address': 0x69,          # SDO pulled high on this board (0x68 with SDO low)
-    'period': 0.01,           # s between readings; the sensor makes a new one every 0.01 s
     'upside_down': False,     # chip faces the floor: turned 180 deg about x (y and z flip)
 }
 CHIP_ID, ERR_REG, PMU_STATUS = 0x00, 0x02, 0x03
 DATA = 0x0C                   # gyro x, y, z then accel x, y, z: 16-bit, LSB first
-ACC_RANGE, GYR_RANGE, CMD = 0x41, 0x43, 0x7E
+ACC_CONF, ACC_RANGE, GYR_CONF, GYR_RANGE, CMD = 0x40, 0x41, 0x42, 0x43, 0x7E
+CONF_50HZ = 0x27              # bandwidth 0b010 (normal filter), output data rate 0b0111 (50 Hz)
+PERIOD = 0.02                 # s between readings: the output data rate
 BMI160_ID = 0xD1
 ACC_2G, GYR_250 = 0x03, 0x03
 ACC_LSB_PER_G, GYR_LSB_PER_DPS = 16384.0, 131.2
@@ -40,9 +43,9 @@ NORMAL_MODES = 0x14           # PMU_STATUS: accel normal (bits 5-4 = 01), gyro n
 GRAVITY = 9.80665             # m/s^2 per g
 CHECK_EVERY = 1.0             # s between power-mode checks (a power cut resets it to suspend)
 #                               and between start attempts while it does not answer
-# Datasheet noise: gyro 0.07 deg/s rms, accel 180 ug/sqrt(Hz) over the 40 Hz filter.
-GYRO_VARIANCE = math.radians(0.07) ** 2
-ACCEL_VARIANCE = (180e-6 * math.sqrt(40) * GRAVITY) ** 2
+# Datasheet noise density over the 20 Hz filters: gyro 0.007 deg/s/sqrt(Hz), accel 180 ug/sqrt(Hz)
+GYRO_VARIANCE = (math.radians(0.007) * math.sqrt(20.8)) ** 2
+ACCEL_VARIANCE = (180e-6 * math.sqrt(20.25) * GRAVITY) ** 2
 
 
 def to_si(raw, upside_down):
@@ -66,9 +69,6 @@ class Bmi160Driver(Node):
         def p(name):
             return self.get_parameter(name).value
         self.address, self.upside_down = p('address'), p('upside_down')
-        if not 0.005 <= p('period') <= 0.02:
-            raise ValueError('period must be 0.005 to 0.02 s: wheel_odometry integrates the '
-                             'gyro and skips gaps over 0.1 s')
 
         if bus is None:
             import time
@@ -77,7 +77,7 @@ class Bmi160Driver(Node):
             bus, sleep = SMBus(p('bus')), time.sleep
         self.bus, self.sleep = bus, sleep
         self.running = False
-        self.period = p('period')
+        self.period = PERIOD
         self.check_every = round(CHECK_EVERY / self.period)     # ticks
         self.count = 0
         self.publisher = self.create_publisher(Imu, '/imu', qos_profile_sensor_data)
@@ -98,6 +98,8 @@ class Bmi160Driver(Node):
         self.sleep(0.1)               # gyro start-up 55 ms
         self.bus.write_byte_data(self.address, ACC_RANGE, ACC_2G)
         self.bus.write_byte_data(self.address, GYR_RANGE, GYR_250)
+        self.bus.write_byte_data(self.address, ACC_CONF, CONF_50HZ)
+        self.bus.write_byte_data(self.address, GYR_CONF, CONF_50HZ)
         if not self.normal():
             raise OSError('the gyro or the accelerometer did not reach normal mode')
         self.running = True

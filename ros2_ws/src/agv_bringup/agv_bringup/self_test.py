@@ -5,7 +5,7 @@ Node ``self_test``. It only listens to the drivers' topics (each device keeps on
 - ``mts160``: ``/mts160/track`` at about 100 Hz, with tape under the sensor;
 - ``ultrasonic``: a fresh reading from all four ``/ultrasonic/<corner>``, none NaN or -inf;
 - ``lidar``: a fresh ``/scan`` with enough beams returning a range;
-- ``imu``: ``/imu`` at about 100 Hz, gravity 1 g upwards, gyro offsets within the datasheet;
+- ``imu``: ``/imu`` at about 50 Hz, gravity 1 g upwards, gyro offsets within the datasheet;
 - ``motor_driver``: ``zlac8015d``'s ``/diagnostics`` OK (enabled, no fault);
 - ``turn`` (``move_wheels``): turns ``turn_deg`` left and back through ``/cmd_vel_raw``, so
   ``obstacle_stop`` still guards it. Both wheels must turn the right way, and the gyro must

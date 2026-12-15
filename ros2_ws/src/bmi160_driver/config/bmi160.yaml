@@ -4,5 +4,4 @@ bmi160:
   ros__parameters:
     bus: 1                  # /dev/i2c-1, header pins 3 (SDA) and 5 (SCL)
     address: 105            # 0x69
-    period: 0.01            # s; the sensor's output data rate is 100 Hz
     upside_down: false      # true if check_imu.py says the chip faces DOWN

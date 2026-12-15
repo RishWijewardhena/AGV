@@ -97,7 +97,7 @@ driving. Pass rules are in `agv_bringup/checks.py`.
 | `mts160` | `/mts160/track` arrives at 50 Hz or more, with tape under the sensor (`require_tape`) |
 | `ultrasonic` | all four corners fresh (0.3 s), none NaN (no I2C reply) or -inf (blocked) |
 | `lidar` | `/scan` fresh (1 s) and at least 30 % of its beams return a range |
-| `imu` | `/imu` at 50 Hz or more, gravity 1 g ± 10 % pointing up, gyro offsets within ±3 °/s |
+| `imu` | `/imu` at 25 Hz or more (published at 50 Hz), gravity 1 g ± 10 % pointing up, gyro offsets within ±3 °/s |
 | `motor_driver` | `zlac8015d`'s `/diagnostics` OK: enabled, no fault (needs `enable_motors:=true`) |
 | `turn` | with `move_wheels`: 5° left and back through `/cmd_vel_raw`. Both wheels turn the right way, and the gyro agrees with the wheels within 20 %. Skipped when the motor driver isn't ready, a sensor `obstacle_stop` needs has failed, or an ultrasonic reading is closer than `clearance` (0.40 m). |
 

@@ -7,8 +7,9 @@ import pytest
 import rclpy
 from rclpy.parameter import Parameter
 
-from bmi160_driver.driver import (ACC_RANGE, CMD, DATA, GYR_RANGE, GYR_250, PMU_STATUS,
-                                  SOFT_RESET, Bmi160Driver, to_si)
+from bmi160_driver.driver import (ACC_CONF, ACC_RANGE, CMD, CONF_50HZ, DATA, GYR_CONF,
+                                  GYR_RANGE, GYR_250, PMU_STATUS, SOFT_RESET, Bmi160Driver,
+                                  to_si)
 
 ADDRESS = 0x69
 
@@ -89,12 +90,13 @@ def test_upside_down_flips_y_and_z():
     assert accel[2] > 0
 
 
-def test_start_resets_and_sets_the_ranges():
+def test_start_resets_and_sets_ranges_and_50_hz():
     bus = FakeBus()
     node = make(bus)
-    assert node.running
+    assert node.running and node.period == 0.02
     assert bus.writes[0] == (CMD, SOFT_RESET)
     assert (GYR_RANGE, GYR_250) in bus.writes and (ACC_RANGE, 0x03) in bus.writes
+    assert (ACC_CONF, CONF_50HZ) in bus.writes and (GYR_CONF, CONF_50HZ) in bus.writes
 
 
 def test_publishes_imu_message():
@@ -142,12 +144,6 @@ def test_power_cut_is_noticed_and_restarted():
     assert not node.running
     ticks(node, 1.0)
     assert node.running and bus.registers[PMU_STATUS] == 0x14
-
-
-@pytest.mark.parametrize('period', [0.001, 0.05])
-def test_bad_period_is_refused(period):
-    with pytest.raises(ValueError):
-        make(FakeBus(), period=period)
 
 
 def test_destroy_closes_the_bus():

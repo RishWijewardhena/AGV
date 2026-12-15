@@ -40,7 +40,7 @@ def test_lidar():
     assert not check_lidar([math.inf] * 300 + [1.0] * 60, 0.15, 12.0, 0.2)[0]
 
 
-def still(n=200, gyro=(0.001, -0.002, 0.003), accel=(0.1, -0.1, GRAVITY)):
+def still(n=100, gyro=(0.001, -0.002, 0.003), accel=(0.1, -0.1, GRAVITY)):
     return [gyro] * n, [accel] * n
 
 
@@ -48,7 +48,7 @@ def test_imu():
     passed, detail, offset = check_imu(*still(), 2.0)
     assert passed and offset == pytest.approx(0.003)
     assert not check_imu([], [], 2.0)[0]
-    assert not check_imu(*still(n=90), 2.0)[0]                           # 45 Hz
+    assert not check_imu(*still(n=40), 2.0)[0]                           # 20 Hz
     assert 'downwards' in check_imu(*still(accel=(0, 0, -GRAVITY)), 2.0)[1]
     assert not check_imu(*still(accel=(0, 0, 0.8 * GRAVITY)), 2.0)[0]
     assert 'offset' in check_imu(*still(gyro=(0, 0, math.radians(4))), 2.0)[1]

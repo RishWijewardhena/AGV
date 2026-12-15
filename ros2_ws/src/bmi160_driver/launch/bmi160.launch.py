@@ -15,7 +15,7 @@ def generate_launch_description():
     settings = PathJoinSubstitution([FindPackageShare('bmi160_driver'), 'config', 'bmi160.yaml'])
     return LaunchDescription([
         DeclareLaunchArgument('params_file', default_value=settings,
-                              description='driver settings (bus, address, period, upside_down)'),
+                              description='driver settings (bus, address, upside_down)'),
         Node(package='bmi160_driver', executable='bmi160', name='bmi160', output='screen',
              emulate_tty=True, parameters=[LaunchConfiguration('params_file')]),
     ])

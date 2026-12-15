@@ -11,7 +11,7 @@ MTS160_MIN_RATE = 50.0         # Hz received; the driver publishes /mts160/track
 ULTRASONIC_MAX_AGE = 0.30      # s, the same limit obstacle_stop uses
 LIDAR_MAX_AGE = 1.0            # s; the A1M8 scans at about 5.5 Hz
 LIDAR_MIN_VALID = 0.3          # share of a scan's beams that must return a range
-IMU_MIN_RATE = 50.0            # Hz received; the driver publishes /imu at 100 Hz
+IMU_MIN_RATE = 25.0            # Hz received; the driver publishes /imu at 50 Hz
 GRAVITY_TOLERANCE = 0.10       # share of 1 g
 GYRO_MAX_OFFSET = math.radians(3.0)    # rad/s, the BMI160 datasheet's zero-rate offset
 TURN_TOLERANCE = 0.20          # share by which gyro and wheels may differ (scale uncalibrated)
@@ -80,7 +80,7 @@ def check_imu(gyro, accel, window):
     mean_accel = [sum(axis) / len(axis) for axis in zip(*accel)]
     g = math.sqrt(sum(a * a for a in mean_accel)) / GRAVITY
     if rate < IMU_MIN_RATE:
-        return False, f'{rate:.0f} Hz on /imu, expected about 100', offset[2]
+        return False, f'{rate:.0f} Hz on /imu, expected about 50', offset[2]
     if abs(g - 1) > GRAVITY_TOLERANCE:
         return False, f'gravity reads {g:.2f} g', offset[2]
     if mean_accel[2] < 0:
