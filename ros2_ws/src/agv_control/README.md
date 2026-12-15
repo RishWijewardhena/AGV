@@ -6,7 +6,9 @@ dependency on Gazebo, RViz, simulated pose, or `agv_sim`.
 - `line_follower`: tape steering, junction selection, station stop/turn state machine,
   and the `~/explore` action server. A turn-around ends when the tape is centred under the
   MTS160 after at least 150° of turn, measured from the `/wheel/odom` heading (the gyro when
-  there is one). Past `max_turn` (220°) without tape it stops.
+  there is one). Past `max_turn` (220°) without tape it stops. With `wait_for_self_test`
+  (robot only, off in simulation) it starts in `WAIT`, publishing nothing, until
+  `/self_test/report` passes; a failed report stops it and puts it back in `WAIT`.
 - `obstacle_stop`: stop-and-wait gate on four `sensor_msgs/Range` topics and the lidar; it checks only the side the robot is driving toward.
 - `wheel_odometry`: `/wheel/odom` and the `odom → base_link` transform from the drive-wheel
   joint angles (`odometry.py`); wheel size and spacing come from `agv_description`. With

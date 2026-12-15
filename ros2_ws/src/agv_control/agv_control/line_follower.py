@@ -7,12 +7,13 @@ from ament_index_python.packages import get_package_share_directory
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.task import Future
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from naviq_msgs.msg import TrackDetection, Navicode
 from agv_interfaces.action import Explore
+from agv_interfaces.msg import SelfTestReport
 from agv_control.mission_planner import load_route_map, plan_mission
 from agv_control.junction import JunctionDetector
 from agv_control.tape_watch import TapeWatch
@@ -68,6 +69,16 @@ class Follower(Node):
                 self, Explore, '~/explore', self.on_explore, goal_callback=self.on_explore_goal,
                 cancel_callback=lambda goal: CancelResponse.ACCEPT)
 
+        # On the robot, stand still (and publish nothing) until the start-up self-test passes.
+        self.declare_parameter('wait_for_self_test', False)
+        self.resume = None                        # state to enter when the self-test passes
+        if self.get_parameter('wait_for_self_test').value:
+            self.resume, self.state = self.state, 'WAIT'
+            self.get_logger().info('waiting for a passing self-test')
+            latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+            self.create_subscription(SelfTestReport, 'self_test/report', self.on_self_test,
+                                     latched)
+
         self.declare_parameter('route_map_file', '')  # empty = installed station-loop configuration
         self.declare_parameter('site_map_file', '')   # taught map from build_map; empty = loop-only planner
         self.declare_parameter('targets', [''])      # e.g. [S1, S3]; empty = use route/stops as given
@@ -110,8 +121,23 @@ class Follower(Node):
         if self.explorer is not None:
             self.explorer.trip.move(p.position.x, p.position.y, heading)
 
+    def on_self_test(self, report):
+        if report.passed:
+            if self.state == 'WAIT':
+                self.get_logger().info(f'self-test passed, starting ({self.resume})')
+                self.state = self.resume
+            return
+        failed = ', '.join(c.part for c in report.checks if not c.passed)
+        self.get_logger().error(f'self-test failed ({failed}): standing still')
+        if self.state == 'WAIT':
+            return
+        if self.explorer is not None and self.state != 'IDLE':
+            self.finish_explore(False, 'self-test failed')
+        self.resume, self.state = self.state, 'WAIT'
+        self.pub.publish(Twist())                 # stop now; then stay silent
+
     def on_explore_goal(self, request):
-        if self.goal is not None or not request.map_file:
+        if self.state == 'WAIT' or self.goal is not None or not request.map_file:
             return GoalResponse.REJECT
         return GoalResponse.ACCEPT
 
@@ -169,6 +195,8 @@ class Follower(Node):
 
     def on_track(self, msg):
         self.log_tape(msg)
+        if self.state == 'WAIT':
+            return                                     # silent: the self-test or teleop may drive
         if self.goal is not None and self.goal.is_cancel_requested and self.state != 'IDLE':
             self.finish_explore(False, 'cancelled')
 

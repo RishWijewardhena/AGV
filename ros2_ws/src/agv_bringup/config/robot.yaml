@@ -3,6 +3,7 @@
 line_follower:
   ros__parameters:
     use_sim_time: false
+    wait_for_self_test: true # stand still until /self_test/report passes
     speed: 0.1               # m/s, first floor tests
     # Steering gains for this robot; the code defaults (8.0, 1.0) are for the simulation.
     # 4.0/0.5 followed 1.2 m of straight tape cleanly at 0.05 m/s (2026-12-04); retune
