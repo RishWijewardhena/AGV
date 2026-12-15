@@ -1,0 +1,21 @@
+# Joystick driving (launch/joystick.launch.py), set up for the Fantech pad, which reports
+# itself as "SHANWAN Android Gamepad". Find other pads' numbers with
+# `ros2 topic echo /joy` (indices count from 0).
+joy_node:
+  ros__parameters:
+    device_id: 0
+    deadzone: 0.3             # stick travel ignored around the centre
+    autorepeat_rate: 20.0     # Hz: re-sends a held stick, faster than obstacle_stop's 0.3 s limit
+
+teleop_twist_joy_node:
+  ros__parameters:
+    require_enable_button: true
+    enable_button: 8          # hold to drive; release to stop
+    axis_linear:
+      x: 1                    # left stick up/down
+    scale_linear:
+      x: 0.2                  # m/s at full stick
+    axis_angular:
+      yaw: 0                  # left stick left/right
+    scale_angular:
+      yaw: 0.5                # rad/s at full stick

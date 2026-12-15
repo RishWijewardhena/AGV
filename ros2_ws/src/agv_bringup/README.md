@@ -53,6 +53,19 @@ Teleoperate on `/cmd_vel_raw`, so obstacle stopping is not bypassed:
 ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/cmd_vel_raw
 ```
 
+Or with a gamepad, on the machine it is plugged into (the Pi, or a laptop on the same network
+and `ROS_DOMAIN_ID`; if the laptop's firewall is on, allow the Pi's address):
+
+```bash
+sudo apt install ros-jazzy-joy ros-jazzy-teleop-twist-joy
+ros2 launch agv_bringup joystick.launch.py
+```
+
+Hold the enable button and steer with the left stick; releasing the button stops the robot.
+`config/joystick.yaml` is set up for the Fantech pad (enable = button 8, 0.2 m/s and 0.5 rad/s
+at full stick); for another pad, read its numbers with `ros2 topic echo /joy`. Don't drive
+with the follower running: both would publish on `/cmd_vel_raw`.
+
 `obstacle_stop` passes `/cmd_vel_raw` on only when the sensors on the side the robot is driving
 toward are clear: forward checks `front_left`, `front_right` and the lidar ahead of the bumper;
 reverse checks `rear_left` and `rear_right`; a spin on the spot checks all five. It holds a
