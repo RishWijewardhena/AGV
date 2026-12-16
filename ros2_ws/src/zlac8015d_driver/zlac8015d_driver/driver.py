@@ -42,7 +42,7 @@ PARAMETERS = {
     'max_rpm': 10,            # wheel speed limit (r/min)
     'command_timeout': 0.3,   # s without a fresh cmd_vel -> zero speed
     'rate': 50.0,             # cycles per second
-    'accel_ms': 500,          # driver ramps: ms from 0 to 1000 r/min and back
+    'accel_ms': 500,          # driver ramps: ms for each speed change, whatever its size
     'decel_ms': 500,
     'comm_timeout_ms': 500,   # driver watchdog: no request for this long stops the motors
     'left_joint': 'left_wheel_joint',

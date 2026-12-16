@@ -10,7 +10,7 @@ from dataclasses import dataclass
 COMM_TIMEOUT = 0x2000     # ms without a host request before the driver stops the motors
 MODE = 0x200D             # control mode
 CONTROL = 0x200E          # control word
-RAMPS = 0x2080            # acceleration left, right, then deceleration left, right (ms)
+RAMPS = 0x2080            # accel left, right, decel left, right: ms per speed change, any size
 TARGET_RPM = 0x2088       # target speed left, right (r/min, signed)
 ENCODER_LINES = (0x2030, 0x2060)   # left, right
 FEEDBACK = 0x20A4         # 0x20A4 to 0x20B0, read in one request (see Feedback.decode)
@@ -111,8 +111,11 @@ class Zlac8015d:
         self.write(COMM_TIMEOUT, comm_timeout_ms)
         self.write(RAMPS, accel_ms, accel_ms, decel_ms, decel_ms)
         self.write(MODE, VELOCITY_MODE)
-        if self.read(COMM_TIMEOUT, 1)[0] != comm_timeout_ms or self.read(MODE, 1)[0] != VELOCITY_MODE:
-            raise IOError('the driver did not keep the configuration')
+        expected = {COMM_TIMEOUT: [comm_timeout_ms], MODE: [VELOCITY_MODE],
+                    RAMPS: [accel_ms, accel_ms, decel_ms, decel_ms]}
+        for address, values in expected.items():
+            if self.read(address, len(values)) != values:
+                raise IOError(f'the driver did not keep 0x{address:04X} = {values}')
 
     def encoder_lines(self):
         return tuple(self.read(address, 1)[0] for address in ENCODER_LINES)

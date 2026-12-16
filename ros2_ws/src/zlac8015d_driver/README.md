@@ -9,6 +9,7 @@ adapter. Register map: `docs/ZLAC8015D V4 English version/… RS485 Communicatio
 | `zlac8015d_driver/kinematics.py` | cmd_vel to wheel r/min, counts and r/min to radians (no ROS) |
 | `zlac8015d_driver/driver.py` | the `zlac8015d` node |
 | `config/zlac8015d.yaml` | port, wheel directions, limits, ramps |
+| `scripts/step_test.py` | bench step test of the speed response (no ROS, wheels lifted) |
 | `launch/driver.launch.py` | starts the node with the settings and `agv_description` geometry |
 
 ## Node `zlac8015d`
@@ -50,7 +51,7 @@ Geometry (no defaults; the launch file takes them from `agv_description/config/g
 | `max_rpm` | 10 | wheel speed limit; both wheels are scaled together so the curve is kept |
 | `command_timeout` | 0.3 s | |
 | `rate` | 50 Hz | |
-| `accel_ms`, `decel_ms` | 500 | driver ramps (ms from 0 to 1000 r/min) |
+| `accel_ms`, `decel_ms` | 500 (100 in the config) | driver ramps: ms for each speed change, whatever its size |
 | `comm_timeout_ms` | 500 | driver watchdog, 200 to 1000 |
 | `left_joint`, `right_joint` | `left_wheel_joint`, `right_wheel_joint` | URDF joint names |
 
@@ -120,6 +121,17 @@ Bench scripts and this node must never have the port open at the same time.
    turn the robot anticlockwise seen from above (about 35°). Releasing
    the keys should stop the wheels within 0.3 s.
 4. **Status.** `ros2 topic echo /diagnostics` shows the measured cycle rate and any faults.
+5. **Speed response.** With the node stopped:
+   ```bash
+   python3 src/zlac8015d_driver/scripts/step_test.py --ramp 100
+   ```
+   It prints the driver's speed-loop registers, steps both wheels 0 → 20 → 25 → 20 → 0 r/min and
+   shows how long each wheel takes to reach 10, 50 and 90 % of each step. `--set ADDR=VALUE`
+   changes a register for that run only (never stored; 0x2010 is refused). On 2026-12-16 a 500 ms
+   ramp took 400–440 ms to 90 % and 100 ms took 140–180 ms. The driver's own speed loop was
+   left as found (smoothing 50, Kp 300, Ki 1200, Kf 1000, changed from the manual's defaults
+   at some point); the wheels ripple about ±1.3 r/min at a steady speed, which reads as a large
+   "overshoot" on small steps.
 
 ## Tests
 

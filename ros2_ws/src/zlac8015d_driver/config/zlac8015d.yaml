@@ -12,6 +12,9 @@ zlac8015d:
     max_rpm: 30             # commissioning limit: 10 r/min = 0.069 m/s on 131 mm wheels
     command_timeout: 0.3    # s without a fresh cmd_vel -> zero speed
     rate: 50.0              # cycles per second
-    accel_ms: 500           # driver ramps: ms from 0 to 1000 r/min
-    decel_ms: 500
+    # Driver ramps: the driver spreads every speed change over this time, whatever its size.
+    # 500 ms delayed steering by ~0.6 s on the floor and made the follower weave; 100 ms
+    # reached 90 % of a step in 140-180 ms on the bench (scripts/step_test.py, 2026-12-16).
+    accel_ms: 100
+    decel_ms: 100
     comm_timeout_ms: 500    # driver stops the motors if this node is silent this long

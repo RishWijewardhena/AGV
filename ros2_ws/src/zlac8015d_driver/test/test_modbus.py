@@ -50,6 +50,15 @@ def test_configure_disables_first_and_checks_the_readback():
     assert client.registers[modbus.MODE] == modbus.VELOCITY_MODE
 
 
+def test_configure_refuses_a_ramp_the_driver_did_not_keep():
+    client = FakeClient()
+    store = client.write_registers
+    client.write_registers = lambda address, values, slave: store(
+        address, [0] * len(values) if address == modbus.RAMPS else values, slave)
+    with pytest.raises(IOError, match='0x2080'):
+        Zlac8015d(client, 1).configure(500, 100, 100)
+
+
 def test_failed_requests_raise():
     client = FakeClient()
     client.fail = True
