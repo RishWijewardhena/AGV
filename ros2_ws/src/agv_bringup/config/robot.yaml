@@ -29,6 +29,7 @@ self_test:
   ros__parameters:
     run_at_start: true
     move_wheels: true
+    min_battery_voltage: 21.0 # V, 3.0 V per cell: below it the test fails and nothing moves
     buzzer_pin: 24            # relay K3 (PCB/README.md)
 
 # Naviq MTS160 on SocketCAN can0, node 10 (the driver's defaults).

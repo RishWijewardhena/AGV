@@ -1,6 +1,7 @@
 """The MQTT bridge's messages and settings, with a fake MQTT client: no broker."""
 
 import json
+import math
 
 import pytest
 
@@ -9,9 +10,11 @@ pytest.importorskip('paho.mqtt.client')  # python3-paho-mqtt
 import rclpy  # noqa: E402
 from agv_interfaces.msg import Check, SelfTestReport  # noqa: E402
 from builtin_interfaces.msg import Time  # noqa: E402
+from sensor_msgs.msg import BatteryState  # noqa: E402
 from rclpy.parameter import Parameter  # noqa: E402
 
-from agv_bringup.mqtt_bridge import MqttBridge, read_credentials, report_messages  # noqa: E402
+from agv_bringup.mqtt_bridge import (MqttBridge, battery_message, read_credentials,  # noqa: E402
+                                     report_messages)
 
 SITE = {'company': 'acme', 'location': 'plant1', 'agv_id': 2, 'host': 'broker.local'}
 
@@ -28,7 +31,26 @@ def test_report_messages():
         'result': 'pass', 'detail': '98 Hz', 'time': '2026-12-14T09:20:00+00:00'}
     assert json.loads(messages['initial_test/encoders'])['result'] == 'fail'
     assert messages['initial_test/lidar'] == ''          # not in this report: cleared
-    assert len(messages) == 6
+    assert messages['initial_test/battery'] == ''
+    assert len(messages) == 7
+
+
+def battery(voltage=28.207, temperature=25.3, health=BatteryState.POWER_SUPPLY_HEALTH_GOOD):
+    msg = BatteryState(voltage=voltage, current=-0.388, charge=13.43, percentage=0.9,
+                       temperature=temperature, power_supply_health=health,
+                       power_supply_status=BatteryState.POWER_SUPPLY_STATUS_DISCHARGING)
+    msg.header.stamp = Time(sec=1797240000)
+    return msg
+
+
+def test_battery_message():
+    assert json.loads(battery_message(battery())) == {
+        'voltage': 28.21, 'current': -0.39, 'percentage': 90, 'remaining_ah': 13.43,
+        'temperature': 25.3, 'status': 'discharging', 'health': 'good',
+        'time': '2026-12-14T09:20:00+00:00'}
+    alarm = json.loads(battery_message(battery(
+        temperature=math.nan, health=BatteryState.POWER_SUPPLY_HEALTH_UNSPEC_FAILURE)))
+    assert alarm['temperature'] is None and alarm['health'] == 'alarm'
 
 
 def test_read_credentials(tmp_path):
@@ -133,3 +155,20 @@ def test_refused_connection_publishes_nothing():
 def test_missing_site_settings_are_refused(settings):
     with pytest.raises(ValueError):
         make(FakeClient(), **settings)
+
+
+def test_battery_goes_out_once_per_period_and_only_when_new():
+    client = FakeClient()
+    node = make(client)
+    node.on_battery(battery())
+    node.send_battery()
+    assert client.published == []               # not connected: dropped, a newer one follows
+    client.connected = True
+    node.on_battery(battery(voltage=28.1))
+    node.on_battery(battery(voltage=28.0))
+    node.send_battery()
+    node.send_battery()                         # nothing new since
+    ((topic, payload, qos, retain),) = client.published
+    assert topic == 'acme/plant1/agv_2/battery' and qos == 1 and retain
+    assert json.loads(payload)['voltage'] == 28.0
+    node.destroy_node()

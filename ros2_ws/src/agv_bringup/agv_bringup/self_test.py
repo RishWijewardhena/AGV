@@ -2,14 +2,16 @@
 
 Node ``self_test``. It only listens to the drivers' topics (each device keeps one owner):
 
+- ``battery``: a fresh ``/battery`` from ``jk_bms`` at ``min_battery_voltage`` or more, no BMS
+  alarm. It waits up to ``battery_wait`` s for the first one (Bluetooth connects slowly);
 - ``mts160``: ``/mts160/track`` at about 100 Hz, with tape under the sensor;
 - ``ultrasonic``: a fresh reading from all four ``/ultrasonic/<corner>``, none NaN or -inf;
 - ``lidar``: a fresh ``/scan`` with enough beams returning a range;
 - ``imu``: ``/imu`` at about 50 Hz, gravity 1 g upwards, gyro offsets within the datasheet;
 - ``motor_driver``: ``zlac8015d``'s ``/diagnostics`` OK (enabled, no fault);
 - ``turn`` (``move_wheels``): turns ``turn_deg`` left and back through ``/cmd_vel_raw``, so
-  ``obstacle_stop`` still guards it. Both wheels must turn the right way, and the gyro must
-  agree with the wheels within 20 %.
+  ``obstacle_stop`` still guards it, and never after a failed battery check. Both wheels
+  must turn the right way, and the gyro must agree with the wheels within 20 %.
 
 The robot must stand still during the first ``window`` seconds, and the follower must not be
 driving. It runs once ``start_delay`` s after start-up (``run_at_start``) and on every goal of
@@ -34,10 +36,10 @@ from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
-from sensor_msgs.msg import Imu, JointState, LaserScan, Range
+from sensor_msgs.msg import BatteryState, Imu, JointState, LaserScan, Range
 
-from agv_bringup.checks import (check_imu, check_lidar, check_motor_driver, check_mts160,
-                                check_turn, check_ultrasonic, wheel_yaw)
+from agv_bringup.checks import (check_battery, check_imu, check_lidar, check_motor_driver,
+                                check_mts160, check_turn, check_ultrasonic, wheel_yaw)
 
 PARAMETERS = {
     'run_at_start': True,
@@ -45,6 +47,8 @@ PARAMETERS = {
     'move_wheels': True,         # the start-up run includes the turn
     'window': 2.0,               # s of data for each check, robot still
     'require_tape': True,        # the robot starts on the tape
+    'min_battery_voltage': 21.0,  # V (3.0 V per cell of the 7S pack): below it, fail
+    'battery_wait': 20.0,        # s for the first /battery after start-up
     'turn_deg': 5.0,             # each leg of the turn
     'turn_rate': 0.3,            # rad/s
     'turn_timeout': 3.0,         # s per leg
@@ -74,6 +78,7 @@ class SelfTestNode(Node):
         self.ranges = {}                     # corner -> (time, range)
         self.scan = None                     # (time, ranges, range_min, range_max)
         self.motor = None                    # (time, level, message)
+        self.battery = None                  # (time, voltage, percentage, temperature, healthy)
         self.joints = None                   # (left, right) wheel angles, rad
         self.gyro_yaw = None                 # integrated during a turn leg, else None
         self.gyro_offset = 0.0
@@ -90,6 +95,8 @@ class SelfTestNode(Node):
         self.create_subscription(Imu, '/imu', self.on_imu, sensor, callback_group=group)
         self.create_subscription(LaserScan, '/scan', self.on_scan, sensor, callback_group=group)
         self.create_subscription(DiagnosticArray, '/diagnostics', self.on_diagnostics, 10,
+                                 callback_group=group)
+        self.create_subscription(BatteryState, '/battery', self.on_battery, 10,
                                  callback_group=group)
         self.create_subscription(JointState, 'joint_states', self.on_joints, 10,
                                  callback_group=group)
@@ -149,6 +156,12 @@ class SelfTestNode(Node):
                 with self.lock:
                     self.motor = (time.monotonic(), status.level[0], status.message)
 
+    def on_battery(self, message):
+        healthy = message.power_supply_health == BatteryState.POWER_SUPPLY_HEALTH_GOOD
+        with self.lock:
+            self.battery = (time.monotonic(), message.voltage, message.percentage,
+                            message.temperature, healthy)
+
     def on_joints(self, message):
         try:
             left = message.position[message.name.index(self.p['left_joint'])]
@@ -188,6 +201,9 @@ class SelfTestNode(Node):
     def run(self, move_wheels, feedback):
         self.get_logger().info('self-test: keep the robot still')
         checks = []
+        deadline = time.monotonic() + self.p['battery_wait']
+        while self.battery is None and time.monotonic() < deadline:   # BLE connects slowly
+            time.sleep(0.2)
 
         def add(part, passed, detail):
             check = Check(part=part, passed=passed, detail=detail)
@@ -207,8 +223,10 @@ class SelfTestNode(Node):
             strengths = [s for t, s in self.mts160 if t >= start]
             imu = [(g, a) for t, g, a in self.imu if t >= start]
             ranges = dict(self.ranges)
-            scan, motor = self.scan, self.motor
+            scan, motor, battery = self.scan, self.motor, self.battery
 
+        battery_ok = add('battery', *check_battery(battery, now,
+                                                   self.p['min_battery_voltage']))
         add('mts160', *check_mts160(strengths, window, self.p['require_tape']))
         ultrasonic_ok = add('ultrasonic', *check_ultrasonic(ranges, now))
         if scan is None:
@@ -225,7 +243,9 @@ class SelfTestNode(Node):
 
         if move_wheels:
             nearest = min((d for _, d in ranges.values()), default=0.0)
-            if not motor_ok:
+            if not battery_ok:
+                add('turn', False, 'skipped: the battery check failed')
+            elif not motor_ok:
                 add('turn', False, 'skipped: the motor driver is not ready')
             elif not (ultrasonic_ok and lidar_ok):
                 add('turn', False, 'skipped: obstacle_stop holds while a sensor is faulty')

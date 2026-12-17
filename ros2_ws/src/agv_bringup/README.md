@@ -107,12 +107,13 @@ missions.
 
 | Check | Passes when |
 |---|---|
+| `battery` | `/battery` from `jk_bms` fresh (3 s), at least `min_battery_voltage` (21.0 V, 3.0 V per cell), no BMS alarm. Waits up to `battery_wait` (20 s) for the first reading, since Bluetooth connects slowly. |
 | `mts160` | `/mts160/track` arrives at 50 Hz or more, with tape under the sensor (`require_tape`) |
 | `ultrasonic` | all four corners fresh (0.3 s), none NaN (no I2C reply) or -inf (blocked) |
 | `lidar` | `/scan` fresh (1 s) and at least 30 % of its beams return a range |
 | `imu` | `/imu` at 25 Hz or more (published at 50 Hz), gravity 1 g ± 10 % pointing up, gyro offsets within ±3 °/s |
 | `motor_driver` | `zlac8015d`'s `/diagnostics` OK: enabled, no fault (needs `enable_motors:=true`) |
-| `turn` | with `move_wheels`: 5° left and back through `/cmd_vel_raw`. Both wheels turn the right way, and the gyro agrees with the wheels within 20 %. Skipped when the motor driver isn't ready, a sensor `obstacle_stop` needs has failed, or an ultrasonic reading is closer than `clearance` (0.40 m). |
+| `turn` | with `move_wheels`: 5° left and back through `/cmd_vel_raw`. Both wheels turn the right way, and the gyro agrees with the wheels within 20 %. Skipped when the battery check failed (so a low battery never moves the robot), the motor driver isn't ready, a sensor `obstacle_stop` needs has failed, or an ultrasonic reading is closer than `clearance` (0.40 m). |
 
 Each run is latched on `/self_test/report` (`agv_interfaces/msg/SelfTestReport`). A failed run
 sounds the buzzer for `buzzer_time` (2 s) through relay K3 (`buzzer_pin`, GPIO24 per
@@ -146,8 +147,9 @@ Both files stay on the robot, out of git. Topics, all retained with QoS 1, under
 |---|---|
 | `online` | `true` while connected; `false` on shutdown, or from the broker (last will) about 15 s after the link drops |
 | `initial_test/<part>` | `{"result": "pass" or "fail", "detail": "...", "time": "<UTC ISO 8601>"}` |
+| `battery` | every `battery_period` (10 s) while `/battery` has new readings: `{"voltage": 28.21, "current": -0.39, "percentage": 90, "remaining_ah": 13.43, "temperature": 25.3, "status": "discharging", "health": "good", "time": "..."}`. Current is negative when discharging; status is `charging`, `discharging`, `idle` or `full`; health is `good` or `alarm`; an unknown value is `null`. |
 
-The parts are `mts_160`, `ultrasonic_sensors`, `lidar`, `imu`, `motor_driver` and `encoders`
+The parts are `battery`, `mts_160`, `ultrasonic_sensors`, `lidar`, `imu`, `motor_driver` and `encoders`
 (the turn). A part missing from the newest report (`encoders` when the turn was off) is cleared.
 After a reconnect the bridge sends `online` and the newest report again.
 
@@ -164,7 +166,7 @@ mosquitto_sub -h localhost -u agv1 -P <password> -t '#' -v  # watch everything
 ```
 
 For testing there is also a small window, `scripts/mqtt_dashboard.py` (Tkinter, no ROS): a
-panel per AGV with its online state and self-test results, and the raw messages below.
+panel per AGV with its online state, battery and self-test results, and the raw messages below.
 
 ```bash
 python3 src/agv_bringup/scripts/mqtt_dashboard.py --host localhost --user agv1   # asks for the password

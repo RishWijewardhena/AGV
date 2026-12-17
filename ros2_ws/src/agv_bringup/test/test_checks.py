@@ -4,11 +4,27 @@ import math
 
 import pytest
 
-from agv_bringup.checks import (GRAVITY, check_imu, check_lidar, check_motor_driver,
-                                check_mts160, check_turn, check_ultrasonic, wheel_yaw)
+from agv_bringup.checks import (GRAVITY, check_battery, check_imu, check_lidar,
+                                check_motor_driver, check_mts160, check_turn, check_ultrasonic,
+                                wheel_yaw)
 
 RADIUS, SEPARATION = 0.0655, 0.3744
 CLEAR = {c: (10.0, 1.2) for c in ('front_left', 'front_right', 'rear_left', 'rear_right')}
+
+
+def test_battery():
+    good = (10.0, 28.207, 0.9, 25.3, True)
+    assert check_battery(good, 10.5, 21.0) == (True, '28.21 V, 90 %, 25.3 C')
+    assert check_battery((10.0, 28.2, 0.9, math.nan, True), 10.5, 21.0) == (True, '28.20 V, 90 %')
+    assert check_battery((10.0, 21.0, 0.05, 25.0, True), 10.5, 21.0)[0]       # at the limit
+    passed, detail = check_battery((10.0, 20.6, 0.02, 25.0, True), 10.5, 21.0)
+    assert not passed and detail == '20.60 V, 2 %, 25.0 C: below 21.0 V, charge the battery'
+    passed, detail = check_battery((10.0, 28.2, 0.9, 25.0, False), 10.5, 21.0)
+    assert not passed and 'BMS alarm' in detail
+    passed, detail = check_battery(good, 15.0, 21.0)
+    assert not passed and detail == '/battery silent for 5 s'
+    passed, detail = check_battery(None, 15.0, 21.0)
+    assert not passed and detail.startswith('no data on /battery')
 
 
 def test_mts160():

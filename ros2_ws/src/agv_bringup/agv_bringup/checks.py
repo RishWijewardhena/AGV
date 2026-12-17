@@ -15,6 +15,25 @@ IMU_MIN_RATE = 25.0            # Hz received; the driver publishes /imu at 50 Hz
 GRAVITY_TOLERANCE = 0.10       # share of 1 g
 GYRO_MAX_OFFSET = math.radians(3.0)    # rad/s, the BMI160 datasheet's zero-rate offset
 TURN_TOLERANCE = 0.20          # share by which gyro and wheels may differ (scale uncalibrated)
+BATTERY_MAX_AGE = 3.0          # s; jk_bms publishes /battery once a second
+
+
+def check_battery(latest, now, min_voltage):
+    """``latest``: (receive time, voltage, percentage 0-1, temperature, healthy) of the newest
+    /battery message, or ``None``. Below ``min_voltage`` the robot must not move."""
+    if latest is None:
+        return False, 'no data on /battery: BMS not connected (jk_bms /diagnostics says why)'
+    stamp, voltage, percentage, temperature, healthy = latest
+    if now - stamp > BATTERY_MAX_AGE:
+        return False, f'/battery silent for {now - stamp:.0f} s'
+    detail = f'{voltage:.2f} V, {percentage * 100:.0f} %'
+    if not math.isnan(temperature):
+        detail += f', {temperature:.1f} C'
+    if not healthy:
+        return False, detail + ': BMS alarm (the code is on jk_bms /diagnostics)'
+    if voltage < min_voltage:
+        return False, detail + f': below {min_voltage:.1f} V, charge the battery'
+    return True, detail
 
 
 def check_mts160(strengths, window, require_tape=True):
