@@ -27,6 +27,7 @@ PARAMETERS = {
     'address': '',                      # the BMS's Bluetooth address: required unless demo
     'demo': False,                      # made-up readings instead of a BMS
     'stale_after': 5.0,                 # s without a reading -> ERROR on /diagnostics
+    'connect_timeout': 30.0,            # s per Bluetooth link attempt; it retries at once
 }
 IDLE_A = 0.05                           # |current| below this: neither charging nor discharging
 
@@ -73,8 +74,8 @@ class JkBmsDriver(Node):
         if not (self.address or demo):
             raise ValueError('set address to the BMS Bluetooth address '
                              '(scripts/bms_monitor.py --scan lists it), or demo:=true')
-        if self.stale_after <= 0:
-            raise ValueError('stale_after must be positive')
+        if min(self.stale_after, p('connect_timeout')) <= 0:
+            raise ValueError('stale_after and connect_timeout must be positive')
 
         self.status = ('starting', 'starting')   # (state, text) from the worker
         self.info = {}                           # model, firmware, serial
@@ -86,7 +87,8 @@ class JkBmsDriver(Node):
         self.updater.setHardwareID(f"jk_bms {self.address or 'demo'}")
         self.updater.add('Battery (JK BMS)', self.diagnose)
         self.create_timer(0.1, self.poll)
-        self.worker = worker or BmsWorker(queue.Queue(), self.address or None, demo)
+        self.worker = worker or BmsWorker(queue.Queue(), self.address or None, demo,
+                                          p('connect_timeout'))
         self.worker.start()
 
     def poll(self):

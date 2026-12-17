@@ -29,6 +29,7 @@ ros2 topic echo /battery
 | `address` | none, required | the BMS's Bluetooth address (`bms_monitor.py --scan` lists it). Fixed per robot, so it never connects to another robot's BMS. |
 | `demo` | `false` | made-up readings instead of a BMS (then `address` is not needed) |
 | `stale_after` | `5.0` | seconds without a reading before `/diagnostics` turns to ERROR |
+| `connect_timeout` | `30.0` | seconds each Bluetooth link attempt may take (bleak's default is 10, too short on the Pi). A timed-out attempt is retried at once, and it keeps trying until it connects. |
 
 **`battery`** (`sensor_msgs/BatteryState`), once a second, only fresh readings, stamped on
 arrival (check the stamp's age before trusting it):
@@ -68,13 +69,15 @@ sleep 8 && bluetoothctl trust 28:D4:1E:DC:35:85   # "... trust succeeded"
 sleep 15 && bluetoothctl info 28:D4:1E:DC:35:85 | grep -E "Name|Trusted"
 ```
 
-Connecting still takes a while: 31 s from start-up on 2026-12-17 (the first attempt timed out).
-The log says how long each connection took and which step failed:
+Connecting still takes a while on the Pi, even with a strong signal (RSSI -43 dBm): attempts
+timed out after bleak's 10 s on 2026-12-17, hence `connect_timeout` 30 s. Keep USB devices off
+the Pi 4's blue USB 3.0 ports, whose noise disturbs 2.4 GHz Bluetooth. The log says how long
+each connection took and which step failed:
 
 | Log | Meaning |
 |---|---|
 | `Connected to <name> after 31 s (attempt 2)` | linked; readings follow every second |
-| `connection timed out after 10 s` | no Bluetooth link: BMS off, out of range, or held by the phone app |
+| `connection timed out after 30 s. Retrying now...` | no Bluetooth link within `connect_timeout`: slow link, BMS off, or held by the phone app (a trusted BMS is tried even when it does not advertise) |
 | `connected, but the BMS sent no data` | linked, but no reply to a request; the link is closed and tried again |
 | `BMS not found` | the scan did not see it advertising |
 

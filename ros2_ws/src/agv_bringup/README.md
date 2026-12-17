@@ -108,7 +108,7 @@ missions.
 
 | Check | Passes when |
 |---|---|
-| `battery` | `/battery` from `jk_bms` fresh (3 s), at least `min_battery_voltage` (21.0 V, 3.0 V per cell), no BMS alarm. Waits up to `battery_wait` (60 s) for the first reading, since Bluetooth connects slowly (31 s seen); it goes on as soon as one arrives. |
+| `battery` | `/battery` from `jk_bms` fresh (3 s), at least `min_battery_voltage` (21.0 V, 3.0 V per cell), no BMS alarm. Waits up to `battery_wait` (90 s) for the first reading, since Bluetooth connects slowly (one 30 s attempt and a retry); it goes on as soon as one arrives. |
 | `mts160` | `/mts160/track` arrives at 50 Hz or more, with tape under the sensor (`require_tape`) |
 | `ultrasonic` | all four corners fresh (0.3 s), none NaN (no I2C reply) or -inf (blocked) |
 | `lidar` | `/scan` fresh (1 s) and at least 30 % of its beams return a range |

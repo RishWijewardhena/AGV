@@ -64,6 +64,8 @@ def diagnose(node):
 def test_the_address_is_required_unless_demo():
     with pytest.raises(ValueError, match='address'):
         JkBmsDriver(worker=FakeWorker())
+    with pytest.raises(ValueError, match='connect_timeout'):
+        make(connect_timeout=0.0)
     node = make(address='', demo=True)
     assert node.worker.started
     node.destroy_node()
@@ -159,4 +161,5 @@ def test_end_to_end_against_a_fake_bms(monkeypatch):
     node.destroy_node()
     assert got and got[0].voltage == pytest.approx(28.207)
     assert got[0].serial_number == '4045052'
+    assert FakeClient.timeout == 30.0          # connect_timeout's default reaches bleak
     assert FakeClient.disconnected.is_set()

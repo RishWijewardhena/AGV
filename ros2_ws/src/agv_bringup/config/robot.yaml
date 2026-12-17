@@ -30,7 +30,8 @@ self_test:
   ros__parameters:
     move_wheels: true
     min_battery_voltage: 21.0 # V, 3.0 V per cell: below it the test fails and nothing moves
-    battery_wait: 60.0        # s for the BMS to connect (31 s seen); goes on at the first reading
+    battery_wait: 90.0        # s for the BMS to connect (jk_bms connect_timeout 30 s, retries);
+                              # the test goes on at the first reading
     buzzer_pin: 24            # relay K3 (PCB/README.md)
 
 # Naviq MTS160 on SocketCAN can0, node 10 (the driver's defaults).

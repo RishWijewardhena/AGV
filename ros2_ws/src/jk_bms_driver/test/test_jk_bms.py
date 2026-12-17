@@ -6,6 +6,7 @@ The 32S frame holds the reading taken from the robot's BMS on 2026-12-17.
 import asyncio
 import queue
 import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -121,8 +122,10 @@ class FakeClient:
 
     disconnected = threading.Event()
     connect_fails = silent = False         # the next connection times out / never replies
+    timeout = None                         # the connect timeout it was given
 
-    def __init__(self, dev, disconnected_callback=None):
+    def __init__(self, dev, disconnected_callback=None, timeout=10.0):
+        FakeClient.timeout = timeout
         char = SimpleNamespace(uuid=JK_CHAR.upper(), properties=['notify', 'write'])
         self.services = [SimpleNamespace(characteristics=[char])]
 
@@ -184,13 +187,18 @@ def test_worker_reads_the_bms_and_disconnects_on_stop(fake_bleak):
     assert got['reading']['voltage'] == 28.207
 
 
-def test_worker_says_which_step_failed_and_counts_the_attempts(fake_bleak):
+def test_worker_says_which_step_failed_and_counts_the_attempts(fake_bleak, monkeypatch):
+    monkeypatch.setattr(jk_bms, 'RETRY_S', 5.0)
     FakeClient.connect_fails = True        # attempt 1: the link is not made
-    got = run_until_reading(BmsWorker(queue.Queue(), ADDRESS))
+    started = time.monotonic()
+    got = run_until_reading(BmsWorker(queue.Queue(), ADDRESS, connect_timeout=12.5))
+    assert time.monotonic() - started < 2.0    # a link timeout retries without the pause
+    assert FakeClient.timeout == 12.5
     texts = [data[1] for kind, data in got if kind == 'status']
-    assert any(t.startswith('Lost the BMS: connection timed out after 0 s') for t in texts)
+    assert 'Lost the BMS: connection timed out after 0 s. Retrying now...' in texts
     assert texts[-1].startswith('Connected to test-pack after 0 s (attempt 2)')
 
+    monkeypatch.setattr(jk_bms, 'RETRY_S', 0.01)
     FakeClient.disconnected.clear()
     FakeClient.silent = True               # linked, but no device-info reply
     got = run_until_reading(BmsWorker(queue.Queue(), ADDRESS))

@@ -48,7 +48,7 @@ PARAMETERS = {
     'window': 2.0,               # s of data for each check, robot still
     'require_tape': True,        # the robot starts on the tape
     'min_battery_voltage': 21.0,  # V (3.0 V per cell of the 7S pack): below it, fail
-    'battery_wait': 60.0,        # s for the first /battery; the BMS took 31 s on 2026-12-17
+    'battery_wait': 90.0,        # s for the first /battery: one 30 s link attempt and a retry
     'turn_deg': 5.0,             # each leg of the turn
     'turn_rate': 0.3,            # rad/s
     'turn_timeout': 3.0,         # s per leg

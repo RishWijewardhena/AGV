@@ -28,6 +28,7 @@ FRAME_CELLS, FRAME_INFO = 0x02, 0x03          # reply frame types
 
 READ_EVERY_S = 1.0
 RETRY_S = 3.0
+CONNECT_TIMEOUT_S = 30.0                      # s per link attempt (bleak's default is 10)
 INFO_TIMEOUT_S = 8.0                          # s for the device-info reply after connecting
 READ_TIMEOUT_S = 5.0                          # s for each cell-info reply
 DISCONNECT_WAIT_S = 3.0                       # on exit: time the worker gets to disconnect
@@ -191,9 +192,10 @@ class BmsWorker(threading.Thread):
     It reconnects by itself if the BMS goes away. stop() disconnects it cleanly.
     """
 
-    def __init__(self, out_q, address=None, demo=False):
+    def __init__(self, out_q, address=None, demo=False, connect_timeout=CONNECT_TIMEOUT_S):
         super().__init__(daemon=True)
         self.q, self.address, self.demo = out_q, address, demo
+        self.connect_timeout = connect_timeout
         self.loop = self.task = None
         self.stopping = False
         self.since, self.attempt = None, 0     # start of the current connection try, tries
@@ -237,7 +239,8 @@ class BmsWorker(threading.Thread):
     async def session(self, dev):
         reader = JKReader()
         lost = asyncio.Event()
-        client = BleakClient(dev, disconnected_callback=lambda _c: lost.set())
+        client = BleakClient(dev, disconnected_callback=lambda _c: lost.set(),
+                             timeout=self.connect_timeout)
         started = time.monotonic()
         try:
             await client.connect()
@@ -296,8 +299,11 @@ class BmsWorker(threading.Thread):
                     msg = 'connected, but the BMS sent no data'
                 else:
                     msg = str(e) or type(e).__name__
-                self.status('offline', f'Lost the BMS: {msg}. Retrying...')
-                await asyncio.sleep(RETRY_S)
+                if isinstance(e, ConnectionError):        # a link timeout: try again at once
+                    self.status('offline', f'Lost the BMS: {msg}. Retrying now...')
+                else:                                     # may fail at once: don't spin
+                    self.status('offline', f'Lost the BMS: {msg}. Retrying...')
+                    await asyncio.sleep(RETRY_S)
 
     async def demo_loop(self):
         """Made-up readings, so everything can be checked without a BMS."""

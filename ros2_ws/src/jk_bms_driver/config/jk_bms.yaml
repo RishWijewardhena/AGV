@@ -3,3 +3,4 @@ jk_bms:
   ros__parameters:
     address: "28:D4:1E:DC:35:85"   # this robot's BMS; another robot needs its own address here
     stale_after: 5.0               # s without a reading -> ERROR on /diagnostics
+    connect_timeout: 30.0          # s per link attempt (bleak: 10); a timeout retries at once
