@@ -3,7 +3,6 @@
 line_follower:
   ros__parameters:
     use_sim_time: false
-    wait_for_self_test: true # stand still until /self_test/report passes
     speed: 0.1               # m/s, first floor tests
     # Steering gains for this robot; the code defaults (8.0, 1.0) are for the simulation.
     # 4.0/0.5 followed 1.2 m of straight tape cleanly at 0.05 m/s (2026-12-04); retune
@@ -25,9 +24,10 @@ obstacle_stop:
 
 # Start-up self-test (agv_bringup/self_test.py). The robot must stand still on the tape, and the
 # turn (5 deg left and back) needs the motors: robot.launch.py enable_motors:=true.
+# It runs at start-up, and the follower waits for it to pass, unless robot.launch.py
+# self_test:=false (then neither: bench and tuning work only).
 self_test:
   ros__parameters:
-    run_at_start: true
     move_wheels: true
     min_battery_voltage: 21.0 # V, 3.0 V per cell: below it the test fails and nothing moves
     battery_wait: 60.0        # s for the BMS to connect (31 s seen); goes on at the first reading

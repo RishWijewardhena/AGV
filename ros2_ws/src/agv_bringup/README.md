@@ -34,6 +34,7 @@ colcon build --symlink-install --packages-up-to agv_bringup
 source install/setup.bash
 ros2 launch agv_bringup robot.launch.py                       # no motor port opened
 ros2 launch agv_bringup robot.launch.py enable_motors:=true   # after commissioning
+ros2 launch agv_bringup robot.launch.py self_test:=false      # no start-up test: bench work only
 ```
 
 ## Before enabling real motors
@@ -102,7 +103,7 @@ missions.
 
 ## Start-up self-test
 
-`self_test` runs 5 s after start-up (`run_at_start`) and again for every goal of the
+`self_test` runs 5 s after start-up (unless `self_test:=false`) and again for every goal of the
 `/self_test/run` action. Park the robot on the tape and keep it still. Pass rules are in `agv_bringup/checks.py`.
 
 | Check | Passes when |
@@ -124,10 +125,14 @@ ros2 topic echo --once /self_test/report --qos-durability transient_local
 ros2 action send_goal --feedback /self_test/run agv_interfaces/action/SelfTest "{move_wheels: false}"
 ```
 
-The follower waits for this report (`wait_for_self_test` in `config/robot.yaml`): it
+The follower waits for this report (`wait_for_self_test`, set by `robot.launch.py`): it
 publishes nothing until a run passes, so the turn has `/cmd_vel_raw` to itself, and a
 failed run stops it. Re-run the test only while the follower is stopped; a run started
 while it drives would fight it for `/cmd_vel_raw`.
+
+`robot.launch.py self_test:=false` skips the start-up run and lets the follower drive without
+a report, so nothing checks the battery: for bench and tuning work only. The
+`/self_test/run` action still works.
 
 ## Dashboard link (MQTT)
 
