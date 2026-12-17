@@ -193,6 +193,7 @@ class BmsWorker(threading.Thread):
         super().__init__(daemon=True)
         self.q, self.address, self.demo = out_q, address, demo
         self.loop = self.task = None
+        self.stopping = False
 
     def post(self, kind, data):
         self.q.put((kind, data))
@@ -208,12 +209,17 @@ class BmsWorker(threading.Thread):
 
     async def main(self):
         self.loop, self.task = asyncio.get_running_loop(), asyncio.current_task()
-        await (self.demo_loop() if self.demo else self.ble_loop())
+        if not self.stopping:                    # stop() may come before the task existed
+            await (self.demo_loop() if self.demo else self.ble_loop())
 
     def stop(self):
         """Call from another thread. Cancelling leaves 'async with BleakClient' (disconnects)."""
+        self.stopping = True
         if self.task:
-            self.loop.call_soon_threadsafe(self.task.cancel)
+            try:
+                self.loop.call_soon_threadsafe(self.task.cancel)
+            except RuntimeError:                 # the loop has already finished
+                pass
 
     async def find(self):
         if self.address:

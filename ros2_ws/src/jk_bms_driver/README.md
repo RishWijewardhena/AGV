@@ -4,14 +4,47 @@ Reads the JK smart BMS (7S Li-ion pack) over Bluetooth Low Energy.
 
 | Part | What it is |
 |---|---|
+| `jk_bms_driver/driver.py` | ROS 2 node `jk_bms`: `sensor_msgs/BatteryState` and `/diagnostics`. |
 | `jk_bms_driver/jk_bms.py` | JK02 protocol and `BmsWorker`, a background thread that reads the BMS once a second, reconnects by itself and disconnects cleanly on `stop()`. No ROS. |
 | `scripts/bms_monitor.py` | Bench monitor: live window, text mode or Bluetooth scan. No ROS. |
 | `scripts/jk_bms_gui.py` | The live window used by `bms_monitor.py` (Tkinter). |
 
-A ROS node publishing `sensor_msgs/BatteryState` is the next step.
-
 The BMS accepts **one** Bluetooth connection, and it stops advertising while one is open.
 Close the JK phone app first, and run only one of the monitor or the node at a time.
+
+## Node `jk_bms`
+
+```bash
+ros2 run jk_bms_driver jk_bms --ros-args -p address:=28:D4:1E:DC:35:85
+ros2 run jk_bms_driver jk_bms --ros-args -p demo:=true     # made-up data, no BMS needed
+ros2 topic echo /battery
+```
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `address` | none, required | the BMS's Bluetooth address (`bms_monitor.py --scan` lists it). Fixed per robot, so it never connects to another robot's BMS. |
+| `demo` | `false` | made-up readings instead of a BMS (then `address` is not needed) |
+| `stale_after` | `5.0` | seconds without a reading before `/diagnostics` turns to ERROR |
+
+**`battery`** (`sensor_msgs/BatteryState`), once a second, only fresh readings, stamped on
+arrival (check the stamp's age before trusting it):
+
+| Field | From the BMS |
+|---|---|
+| `voltage`, `current` | pack voltage; current negative when discharging (JK and ROS agree) |
+| `charge`, `design_capacity` | remaining Ah; the capacity set in the BMS. `capacity` is NaN (not measured) |
+| `percentage` | state of charge, 0 to 1 |
+| `temperature` | hottest cell probe (T1 to T4), NaN if none is fitted; MOSFET temperatures are only in `/diagnostics` |
+| `power_supply_status` | charging / discharging above 0.05 A, else full (100 %) or not charging |
+| `power_supply_health` | good, or unspecified failure while the BMS reports an alarm code |
+| `cell_voltage` | each cell; `serial_number` from the BMS |
+
+**`/diagnostics`**: ERROR with no reading for `stale_after` s (the message says why, e.g. BMS not
+found) or while the BMS reports an alarm; WARN when its charge or discharge MOSFET is off; else OK
+with voltage and state of charge. Values: every temperature, cell range and spread, MOSFETs,
+balancer, alarm code, cycles and health, firmware and serial.
+
+Shutting the node down (Ctrl+C) disconnects from the BMS.
 
 ## Setup
 
@@ -48,7 +81,8 @@ python3 -m pytest src/jk_bms_driver/test
 ```
 
 They need `python3-bleak` installed, but no BMS: the frames are made up (the 32S frame holds a
-real reading from the robot) and bleak is replaced by a fake.
+real reading from the robot), and bleak is replaced by a fake for the worker and an end-to-end
+node test.
 
 ## Protocol notes
 

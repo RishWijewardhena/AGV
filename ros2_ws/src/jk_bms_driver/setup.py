@@ -14,7 +14,10 @@ setup(
     zip_safe=True,
     maintainer='rishmika',
     maintainer_email='rish2001wijewardhana@gmail.com',
-    description='Reads the JK smart BMS over Bluetooth (JK02 protocol), with a bench monitor',
+    description='ROS 2 driver for the JK smart BMS over Bluetooth, with a bench monitor',
     license='TODO: License declaration',
     extras_require={'test': ['pytest']},
+    entry_points={'console_scripts': [
+        'jk_bms = jk_bms_driver.driver:main',
+    ]},
 )
