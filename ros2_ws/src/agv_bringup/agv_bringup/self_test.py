@@ -53,7 +53,7 @@ PARAMETERS = {
     'turn_rate': 0.3,            # rad/s
     'turn_timeout': 3.0,         # s per leg
     'clearance': 0.40,           # m: no turn with an ultrasonic reading closer than this
-    'buzzer_pin': 24,            # BCM GPIO of relay K3 (PCB/README.md); -1 = no buzzer
+    'buzzer_pin': 25,            # BCM GPIO of relay K3 (PCB/README.md); -1 = no buzzer
     'buzzer_time': 2.0,          # s
     'left_joint': 'left_wheel_joint',
     'right_joint': 'right_wheel_joint',
