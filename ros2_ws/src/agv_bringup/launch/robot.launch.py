@@ -22,6 +22,8 @@ def generate_launch_description():
     ultrasonics = PathJoinSubstitution(
         [FindPackageShare('urm09_driver'), 'launch', 'urm09.launch.py'])
     imu = PathJoinSubstitution([FindPackageShare('bmi160_driver'), 'launch', 'bmi160.launch.py'])
+    battery = PathJoinSubstitution(
+        [FindPackageShare('jk_bms_driver'), 'launch', 'jk_bms.launch.py'])
     return LaunchDescription([
         DeclareLaunchArgument('enable_motors', default_value='false',
                               description='Start the ZLAC8015D driver; requires a commissioned '
@@ -42,6 +44,7 @@ def generate_launch_description():
                     condition=IfCondition(LaunchConfiguration('enable_motors'))),
         GroupAction([IncludeLaunchDescription(ultrasonics)], scoped=True),
         GroupAction([IncludeLaunchDescription(imu)], scoped=True),
+        GroupAction([IncludeLaunchDescription(battery)], scoped=True),
         Node(package='naviq_mts160', executable='mts160', name='mts160', output='screen',
              parameters=[config]),
         Node(package='rplidar_ros', executable='rplidar_composition', name='rplidar',

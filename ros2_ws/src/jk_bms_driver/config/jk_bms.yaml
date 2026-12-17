@@ -1,0 +1,5 @@
+# JK BMS settings for this AGV (scripts/bms_monitor.py --scan lists the BMSs in range).
+jk_bms:
+  ros__parameters:
+    address: "28:D4:1E:DC:35:85"   # this robot's BMS; another robot needs its own address here
+    stale_after: 5.0               # s without a reading -> ERROR on /diagnostics

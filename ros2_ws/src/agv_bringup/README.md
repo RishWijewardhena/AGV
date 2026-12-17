@@ -11,6 +11,7 @@ laptop in the same ROS domain.
 | `wheel_odometry` | always | `joint_states` → `wheel/odom` and `odom → base_link` (wheels only until an IMU driver exists) |
 | `urm09` ultrasonic driver | always | included from `urm09_driver/launch/urm09.launch.py`; `/ultrasonic/<corner>` |
 | `bmi160` IMU driver | always | included from `bmi160_driver/launch/bmi160.launch.py`; `/imu` (not used by `wheel_odometry` yet) |
+| `jk_bms` battery driver | always | included from `jk_bms_driver/launch/jk_bms.launch.py`; JK BMS over Bluetooth → `/battery` (address in `jk_bms_driver/config/jk_bms.yaml`) |
 | `mts160` (`naviq_mts160`) | always | MTS160 on SocketCAN `can0`, node 10 → `/mts160/track`, `/mts160/navicode` |
 | `rplidar` (`rplidar_ros`) | always | RPLidar A1M8 on `/dev/ttyUSB0` → `/scan` in `lidar_link` |
 | `obstacle_stop` | always | `/cmd_vel_raw` → `/cmd_vel` |
@@ -20,7 +21,7 @@ laptop in the same ROS domain.
 | `line_follower` | `enable_follower:=true` | publishes `/cmd_vel_raw` |
 
 `config/robot.yaml` holds the follower, obstacle-stop, MTS160 and lidar settings. Motor settings are in
-`zlac8015d_driver/config/zlac8015d.yaml`, and geometry in `agv_description/config/geometry.yaml`.
+`zlac8015d_driver/config/zlac8015d.yaml`, the BMS address in `jk_bms_driver/config/jk_bms.yaml`, and geometry in `agv_description/config/geometry.yaml`.
 
 ## Build and start
 

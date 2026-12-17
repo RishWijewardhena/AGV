@@ -16,6 +16,7 @@
   <exec_depend>zlac8015d_driver</exec_depend>
   <exec_depend>urm09_driver</exec_depend>
   <exec_depend>bmi160_driver</exec_depend>
+  <exec_depend>jk_bms_driver</exec_depend>
   <exec_depend>naviq_mts160</exec_depend>
   <exec_depend>rplidar_ros</exec_depend>
   <exec_depend>joy</exec_depend>

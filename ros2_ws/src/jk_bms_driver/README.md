@@ -14,8 +14,12 @@ Close the JK phone app first, and run only one of the monitor or the node at a t
 
 ## Node `jk_bms`
 
+`agv_bringup/launch/robot.launch.py` starts it with `config/jk_bms.yaml`, which holds this
+robot's BMS address. Another robot needs its own address there (or `params_file:=`). By hand:
+
 ```bash
-ros2 run jk_bms_driver jk_bms --ros-args -p address:=28:D4:1E:DC:35:85
+ros2 launch jk_bms_driver jk_bms.launch.py                 # config/jk_bms.yaml
+ros2 launch jk_bms_driver jk_bms.launch.py params_file:=/path/to/my.yaml
 ros2 run jk_bms_driver jk_bms --ros-args -p demo:=true     # made-up data, no BMS needed
 ros2 topic echo /battery
 ```
