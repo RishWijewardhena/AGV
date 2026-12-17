@@ -8,6 +8,8 @@ import queue
 import threading
 from types import SimpleNamespace
 
+import pytest
+
 from jk_bms_driver import jk_bms
 from jk_bms_driver.jk_bms import (AT_MSG, BmsWorker, CMD_CELLS, CMD_INFO, DISCONNECT_WAIT_S,
                                   FRAME_CELLS, FRAME_INFO, FRAME_LEN, HEAD_RSP, JK_CHAR,
@@ -118,21 +120,27 @@ class FakeClient:
     """bleak's BleakClient for one JK BMS: answers each request with its frame, in pieces."""
 
     disconnected = threading.Event()
+    connect_fails = silent = False         # the next connection times out / never replies
 
     def __init__(self, dev, disconnected_callback=None):
         char = SimpleNamespace(uuid=JK_CHAR.upper(), properties=['notify', 'write'])
         self.services = [SimpleNamespace(characteristics=[char])]
 
-    async def __aenter__(self):
-        return self
+    async def connect(self):
+        if FakeClient.connect_fails:
+            FakeClient.connect_fails = False
+            raise asyncio.TimeoutError
 
-    async def __aexit__(self, *exc):
+    async def disconnect(self):
         FakeClient.disconnected.set()
 
     async def start_notify(self, char, callback):
         self.callback = callback
 
     async def write_gatt_char(self, char, data, response=True):
+        if FakeClient.silent:
+            FakeClient.silent = False
+            return
         replies = [READY_MSG, info_frame()] if data == make_cmd(CMD_INFO) else [cells_frame_32s()]
         loop = asyncio.get_running_loop()
         for reply in replies:
@@ -147,20 +155,45 @@ class FakeScanner:
         return SimpleNamespace(address=address, name='JK-test')
 
 
-def test_worker_reads_the_bms_and_disconnects_on_stop(monkeypatch):
+@pytest.fixture
+def fake_bleak(monkeypatch):
     monkeypatch.setattr(jk_bms, 'BleakClient', FakeClient)
     monkeypatch.setattr(jk_bms, 'BleakScanner', FakeScanner)
+    monkeypatch.setattr(jk_bms, 'RETRY_S', 0.01)
+    monkeypatch.setattr(jk_bms, 'INFO_TIMEOUT_S', 0.1)
     FakeClient.disconnected.clear()
-    q = queue.Queue()
-    worker = BmsWorker(q, ADDRESS)
+    FakeClient.connect_fails = FakeClient.silent = False
+
+
+def run_until_reading(worker):
+    """Every (kind, data) the worker posts up to its first reading; then it is stopped."""
+    got = []
     worker.start()
-    got = {}
-    while 'reading' not in got:
-        kind, data = q.get(timeout=5)
-        got.setdefault(kind, data)
+    while not got or got[-1][0] != 'reading':
+        got.append(worker.q.get(timeout=5))
     worker.stop()
     worker.join(DISCONNECT_WAIT_S)
     assert not worker.is_alive()
+    return got
+
+
+def test_worker_reads_the_bms_and_disconnects_on_stop(fake_bleak):
+    got = dict(reversed(run_until_reading(BmsWorker(queue.Queue(), ADDRESS))))
     assert FakeClient.disconnected.is_set()
     assert got['info']['name'] == 'test-pack' and got['info']['address'] == ADDRESS
     assert got['reading']['voltage'] == 28.207
+
+
+def test_worker_says_which_step_failed_and_counts_the_attempts(fake_bleak):
+    FakeClient.connect_fails = True        # attempt 1: the link is not made
+    got = run_until_reading(BmsWorker(queue.Queue(), ADDRESS))
+    texts = [data[1] for kind, data in got if kind == 'status']
+    assert any(t.startswith('Lost the BMS: connection timed out after 0 s') for t in texts)
+    assert texts[-1].startswith('Connected to test-pack after 0 s (attempt 2)')
+
+    FakeClient.disconnected.clear()
+    FakeClient.silent = True               # linked, but no device-info reply
+    got = run_until_reading(BmsWorker(queue.Queue(), ADDRESS))
+    texts = [data[1] for kind, data in got if kind == 'status']
+    assert any('connected, but the BMS sent no data' in t for t in texts)
+    assert FakeClient.disconnected.is_set()    # the silent link was closed before the retry

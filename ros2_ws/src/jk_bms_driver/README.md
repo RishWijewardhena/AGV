@@ -57,6 +57,27 @@ sudo apt install python3-bleak python3-tk    # Raspberry Pi / Ubuntu (tk only fo
 pip install bleak                            # Windows, for the bench monitor
 ```
 
+Once per robot, on the Pi: make the BMS a **trusted** device. Without this, BlueZ drops the BMS
+as a temporary device as soon as a scan ends, and connecting fails with `Device ... was not found.
+It may have been removed from BlueZ when scanning stopped`. `trust` only works while a scan sees
+the BMS, so close the phone app and stop the node or monitor first:
+
+```bash
+bluetoothctl --timeout 20 scan on &        # scan in the background
+sleep 8 && bluetoothctl trust 28:D4:1E:DC:35:85   # "... trust succeeded"
+sleep 15 && bluetoothctl info 28:D4:1E:DC:35:85 | grep -E "Name|Trusted"
+```
+
+Connecting still takes a while: 31 s from start-up on 2026-12-17 (the first attempt timed out).
+The log says how long each connection took and which step failed:
+
+| Log | Meaning |
+|---|---|
+| `Connected to <name> after 31 s (attempt 2)` | linked; readings follow every second |
+| `connection timed out after 10 s` | no Bluetooth link: BMS off, out of range, or held by the phone app |
+| `connected, but the BMS sent no data` | linked, but no reply to a request; the link is closed and tried again |
+| `BMS not found` | the scan did not see it advertising |
+
 ## Bench monitor
 
 It runs from the source tree, so ROS need not be sourced (it also works on Windows). From `ros2_ws`:

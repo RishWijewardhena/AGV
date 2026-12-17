@@ -28,6 +28,8 @@ FRAME_CELLS, FRAME_INFO = 0x02, 0x03          # reply frame types
 
 READ_EVERY_S = 1.0
 RETRY_S = 3.0
+INFO_TIMEOUT_S = 8.0                          # s for the device-info reply after connecting
+READ_TIMEOUT_S = 5.0                          # s for each cell-info reply
 DISCONNECT_WAIT_S = 3.0                       # on exit: time the worker gets to disconnect
 
 
@@ -194,6 +196,7 @@ class BmsWorker(threading.Thread):
         self.q, self.address, self.demo = out_q, address, demo
         self.loop = self.task = None
         self.stopping = False
+        self.since, self.attempt = None, 0     # start of the current connection try, tries
 
     def post(self, kind, data):
         self.q.put((kind, data))
@@ -234,7 +237,14 @@ class BmsWorker(threading.Thread):
     async def session(self, dev):
         reader = JKReader()
         lost = asyncio.Event()
-        async with BleakClient(dev, disconnected_callback=lambda _c: lost.set()) as client:
+        client = BleakClient(dev, disconnected_callback=lambda _c: lost.set())
+        started = time.monotonic()
+        try:
+            await client.connect()
+        except asyncio.TimeoutError:
+            raise ConnectionError(f'connection timed out after '
+                                  f'{time.monotonic() - started:.0f} s') from None
+        try:
             char = None
             for service in client.services:
                 for ch in service.characteristics:
@@ -245,7 +255,7 @@ class BmsWorker(threading.Thread):
             with_response = 'write-without-response' not in char.properties
             await client.start_notify(char, reader.on_notify)
             await client.write_gatt_char(char, make_cmd(CMD_INFO), response=with_response)
-            info = decode_info(await reader.wait_frame(FRAME_INFO))
+            info = decode_info(await reader.wait_frame(FRAME_INFO, INFO_TIMEOUT_S))
             sw = firmware_major(info['sw_version'])
             info.update(address=dev.address)
             self.post('info', info)
@@ -253,17 +263,24 @@ class BmsWorker(threading.Thread):
                 if reader.ready:
                     break
                 await asyncio.sleep(0.1)
-            self.status('live', f"Connected to {info['name'] or dev.address}")
+            self.status('live', f"Connected to {info['name'] or dev.address} after "
+                                f'{time.monotonic() - self.since:.0f} s (attempt {self.attempt})')
+            self.since = None                      # the next loss starts a new count
             while not lost.is_set():
                 started = time.monotonic()
                 await client.write_gatt_char(char, make_cmd(CMD_CELLS), response=with_response)
-                frame = await reader.wait_frame(FRAME_CELLS, timeout=5)
+                frame = await reader.wait_frame(FRAME_CELLS, READ_TIMEOUT_S)
                 self.post('reading', decode_cells(frame, sw))
                 await asyncio.sleep(max(0.0, READ_EVERY_S - (time.monotonic() - started)))
+        finally:
+            await client.disconnect()              # also on stop(): the task's cancel lands here
         raise RuntimeError('Bluetooth connection lost')
 
     async def ble_loop(self):
         while True:
+            if self.since is None:                 # a new connection starts
+                self.since, self.attempt = time.monotonic(), 0
+            self.attempt += 1
             try:
                 self.status('searching', 'Searching for the BMS (close the phone app)...')
                 dev = await self.find()
@@ -275,8 +292,8 @@ class BmsWorker(threading.Thread):
                 self.status('connecting', f'Connecting to {dev.name or dev.address}...')
                 await self.session(dev)
             except Exception as e:                            # any Bluetooth error: show it, retry
-                if isinstance(e, asyncio.TimeoutError):
-                    msg = 'no reply from the BMS'
+                if isinstance(e, asyncio.TimeoutError):   # wait_frame: linked, but silent
+                    msg = 'connected, but the BMS sent no data'
                 else:
                     msg = str(e) or type(e).__name__
                 self.status('offline', f'Lost the BMS: {msg}. Retrying...')
