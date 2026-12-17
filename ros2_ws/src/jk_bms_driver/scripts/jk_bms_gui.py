@@ -1,11 +1,12 @@
-"""JK BMS live window - opens when you run jk_bms.py.
+"""JK BMS live window - opens when you run bms_monitor.py (see that file for how).
 
 Pure tkinter (comes with Python), no extra installs. Works on Windows and on the Raspberry Pi
 (on the Pi: sudo apt install python3-tk once).
 
-jk_bms.BmsWorker talks Bluetooth in a background thread and hands each reading to the window
-through a queue; the window stops it, so it disconnects, when it closes. The window redraws only
-when a reading arrives (once a second); moving the mouse over a chart redraws only the crosshair.
+jk_bms_driver.jk_bms.BmsWorker talks Bluetooth in a background thread and hands each reading
+to the window through a queue; the window stops it, so it disconnects, when it closes. The
+window redraws only when a reading arrives (once a second); moving the mouse over a chart
+redraws only the crosshair.
 """
 import bisect
 import csv
@@ -18,7 +19,7 @@ import tkinter.font as tkfont
 from collections import deque
 from tkinter import filedialog
 
-import jk_bms as jk
+from jk_bms_driver import jk_bms as jk
 
 HISTORY_S = 3600
 

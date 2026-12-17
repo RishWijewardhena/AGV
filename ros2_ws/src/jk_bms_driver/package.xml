@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>jk_bms_driver</name>
+  <version>0.1.0</version>
+  <description>Reads the JK smart BMS over Bluetooth (JK02 protocol), with a bench monitor</description>
+  <maintainer email="rish2001wijewardhana@gmail.com">rishmika</maintainer>
+  <license>TODO: License declaration</license>
+  <exec_depend>python3-bleak</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>
