@@ -2,7 +2,7 @@
 
 An automated guided vehicle (AGV) that follows magnetic floor tape, drives into a trolley, locks onto it, tows it to another station and releases it.
 
-The software targets **ROS 2 Jazzy** on **Ubuntu 24.04**, with a **Raspberry Pi 4B** on the robot. Shared control is separate from the kinematic/Gazebo simulators. The ZLAC8015D motor driver node (`zlac8015d_driver`) is written and bench-tested. The URM09 ultrasonic driver (`urm09_driver`) is written and tested against a fake I2C bus, but not yet on the robot. The IMU and battery-ADC drivers are not implemented yet.
+The software targets **ROS 2 Jazzy** on **Ubuntu 24.04**, with a **Raspberry Pi 5 (16 GB)** on the robot. Shared control is separate from the kinematic/Gazebo simulators. The ZLAC8015D motor driver node (`zlac8015d_driver`) is written and bench-tested. The URM09 ultrasonic driver (`urm09_driver`) is written and tested against a fake I2C bus, but not yet on the robot. The IMU and battery-ADC drivers are not implemented yet.
 
 ## How it works
 
@@ -43,6 +43,8 @@ AGV/
 | Magnetic guide sensor | Naviq MTS160 (160 mm wide) | CAN (500 kbit/s) through a CANable USB-CAN adapter, as SocketCAN `can0` |
 | Magnetic tape | Naviq MTRK, 25 or 50 mm, north-up | — |
 | Lidar | RPLidar A1M8 | USB |
+| Camera | USB camera "XYKJ-8M" (Realtek, USB id 0bda:3036), 8 MP; MJPG 1280×720 or 1920×1080 at 30 fps, 3264×2448 at 15 fps | USB 2.0 port, standard `uvcvideo` driver, `/dev/video0` (`/dev/video1` is its metadata node). For docking; no ROS node yet |
+| Docking marker | AprilTag tag36h11 ID 0, 80 mm black square on a 100 mm sticker, on the docking station ([docs/apriltag/](docs/apriltag/)) | seen by the camera |
 | Ultrasonic sensors | 4× DFRobot URM09 I2C ultrasonic (product 1832) | I2C bus 1, 0x11–0x14 |
 | IMU | Bosch BMI160 (gyro and accelerometer) | I2C bus 1, 0x69 |
 | Battery voltage | ADS1115 ADC on the I/O PCB, A0 through a divider | I2C bus 1, 0x48 |

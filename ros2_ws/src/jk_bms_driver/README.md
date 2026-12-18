@@ -71,7 +71,7 @@ sleep 15 && bluetoothctl info 28:D4:1E:DC:35:85 | grep -E "Name|Trusted"
 
 Connecting still takes a while on the Pi, even with a strong signal (RSSI -43 dBm): attempts
 timed out after bleak's 10 s on 2026-12-17, hence `connect_timeout` 30 s. Keep USB devices off
-the Pi 4's blue USB 3.0 ports, whose noise disturbs 2.4 GHz Bluetooth. The log says how long
+the Pi's blue USB 3.0 ports, whose noise disturbs 2.4 GHz Bluetooth. The log says how long
 each connection took and which step failed:
 
 | Log | Meaning |

@@ -1,0 +1,56 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.890] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 3163 >>
+stream
+0 g 184.2520 657.6378 226.7717 28.3465 re 184.2520 629.2913 28.3465 28.3465 re 269.2913 629.2913 28.3465 28.3465 re 325.9843 629.2913 28.3465 28.3465 re 382.6772 629.2913 28.3465 28.3465 re 184.2520 600.9449 56.6929 28.3465 re 325.9843 600.9449 28.3465 28.3465 re 382.6772 600.9449 28.3465 28.3465 re 184.2520 572.5984 56.6929 28.3465 re 297.6378 572.5984 113.3858 28.3465 re 184.2520 544.2520 28.3465 28.3465 re 240.9449 544.2520 28.3465 28.3465 re 297.6378 544.2520 113.3858 28.3465 re 184.2520 515.9055 56.6929 28.3465 re 269.2913 515.9055 28.3465 28.3465 re 354.3307 515.9055 56.6929 28.3465 re 184.2520 487.5591 113.3858 28.3465 re 325.9843 487.5591 85.0394 28.3465 re 184.2520 459.2126 226.7717 28.3465 re f
+0.4 G 0.3 w 150.236 714.331 m 136.063 714.331 l 155.906 720.000 m 155.906 734.173 l 445.039 714.331 m 459.213 714.331 l 439.370 720.000 m 439.370 734.173 l 150.236 430.866 m 136.063 430.866 l 155.906 425.197 m 155.906 411.024 l 445.039 430.866 m 459.213 430.866 l 439.370 425.197 m 439.370 411.024 l S
+BT /F2 16 Tf 56.693 785.197 Td (AprilTag tag36h11, ID 0 - docking station) Tj ET
+BT /F1 11 Tf 56.693 762.520 Td (Black square 80 mm, sticker 100 x 100 mm with the white border. apriltag_ros size: 0.080) Tj ET
+BT /F1 10 Tf 56.693 745.512 Td (Print at "Actual size" / 100 % \(not "Fit to page"\), then check the 100 mm ruler with a ruler.) Tj ET
+0 G 0.5 w 155.906 368.504 m 439.370 368.504 l S
+0 G 0.5 w 155.906 368.504 m 155.906 379.843 l 184.252 368.504 m 184.252 374.173 l 212.598 368.504 m 212.598 374.173 l 240.945 368.504 m 240.945 374.173 l 269.291 368.504 m 269.291 374.173 l 297.638 368.504 m 297.638 379.843 l 325.984 368.504 m 325.984 374.173 l 354.331 368.504 m 354.331 374.173 l 382.677 368.504 m 382.677 374.173 l 411.024 368.504 m 411.024 374.173 l 439.370 368.504 m 439.370 379.843 l S
+BT /F1 10 Tf 155.906 351.496 Td (0) Tj ET
+BT /F1 10 Tf 289.134 351.496 Td (50 mm) Tj ET
+BT /F1 10 Tf 419.528 351.496 Td (100 mm) Tj ET
+BT /F2 12 Tf 56.693 311.811 Td (Before you stick it on) Tj ET
+BT /F1 10 Tf 56.693 286.299 Td (1. Measure: the black square must be 80.0 mm and the sticker 100 mm. If not, print again at 100 %:) Tj ET
+BT /F1 10 Tf 56.693 267.874 Td (    apriltag_ros works out the distance from the size, so a wrong size gives a wrong distance.) Tj ET
+BT /F1 10 Tf 56.693 249.449 Td (2. Use matte paper \(gloss reflects lights\) and glue it flat on a rigid board; a bent tag tilts the pose.) Tj ET
+BT /F1 10 Tf 56.693 231.024 Td (3. Cut between the corner marks, on the sticker edge. Keep all of the white border: on the black) Tj ET
+BT /F1 10 Tf 56.693 212.598 Td (    platform it is the only thing that separates the tag's black edge from the background.) Tj ET
+BT /F1 10 Tf 56.693 194.173 Td (4. Mount it upright, square to the docking direction, at about the camera's height.) Tj ET
+BT /F1 10 Tf 56.693 175.748 Td (5. apriltag_ros: family 36h11, size 0.080, ID 0 = this station. Give each further station) Tj ET
+BT /F1 10 Tf 56.693 157.323 Td (    the next ID \(1, 2, ...\) from the same tag family.) Tj ET
+BT /F1 10 Tf 56.693 138.898 Td (Tag pattern: github.com/AprilRobotics/apriltag-imgs, tag36h11/tag36_11_00000.png) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000109 00000 n 
+0000000166 00000 n 
+0000000310 00000 n 
+0000003525 00000 n 
+0000003622 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+3724
+%%EOF
