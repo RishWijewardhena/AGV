@@ -117,8 +117,8 @@ missions.
 | `turn` | with `move_wheels`: 5° left and back through `/cmd_vel_raw`. Both wheels turn the right way, and the gyro agrees with the wheels within 20 %. Skipped when the battery check failed (so a low battery never moves the robot), the motor driver isn't ready, a sensor `obstacle_stop` needs has failed, or an ultrasonic reading is closer than `clearance` (0.40 m). |
 
 Each run is latched on `/self_test/report` (`agv_interfaces/msg/SelfTestReport`). A failed run
-sounds the buzzer for `buzzer_time` (2 s) through relay K3 (`buzzer_pin`, GPIO24 per
-`PCB/README.md`; `-1` disables it).
+sounds the buzzer for `buzzer_time` (2 s) through relay K3 (`buzzer_pin`, GPIO25, the
+pin `check_relays.py` uses; `-1` disables it).
 
 ```bash
 ros2 topic echo --once /self_test/report --qos-durability transient_local
@@ -193,7 +193,8 @@ A server broker should use TLS: `tls: true`, `port: 8883` and its CA in `ca_file
 | `python3 src/agv_bringup/scripts/check_imu.py` | BMI160, 0x69 | Still for 2 s: gyro offsets within ±3 °/s, gravity about 1.00 g. Then a 90° left turn by hand reads about +90°. |
 | `python3 src/agv_bringup/scripts/check_battery.py` | ADS1115, 0x48 | The battery voltage matches a multimeter (A0 × 11, the 100 kΩ / 10 kΩ divider). |
 | `python3 src/agv_bringup/scripts/check_lidar.py [port]` | RPLidar A1M8, `/dev/ttyUSB0` | Health Good, about 5.5 Hz. A hand on the robot's left drops only `left`; if another sector drops, the lidar is mounted rotated. |
-| `python3 src/agv_bringup/scripts/check_relays.py` | Relays K1–K3, GPIO23/22/24 | Needs a desktop (VNC). Hold *Direction A* or *B*: the actuators move only while held and stop after 15 s. Note which direction extends. The lamps match the board's relay LEDs; the buzzer sounds. |
+| `v4l2-ctl --list-formats-ext -d /dev/video0` (apt `v4l-utils`) | USB camera XYKJ-8M, `/dev/video0` | MJPG 1280×720 and 1920×1080 at 30 fps and 3264×2448 at 15 fps are listed. `/dev/video1` is the camera's metadata node, not a second camera. Keep it on a USB 2.0 (black) port. |
+| `python3 src/agv_bringup/scripts/check_relays.py` | Relays K1–K3, GPIO24/23/25 | Needs a desktop (VNC). Hold *Direction A* or *B*: the actuators move only while held and stop after 15 s. Note which direction extends. The lamps match the board's relay LEDs; the buzzer sounds. |
 
 The corners are front_left 0x11, front_right 0x12, rear_left 0x13 and rear_right 0x14. The
 ultrasonics are triggered one at a time, so they never hear each other. `i2cdetect -y 1` should

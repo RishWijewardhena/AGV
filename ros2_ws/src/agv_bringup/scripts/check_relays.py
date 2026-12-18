@@ -3,11 +3,12 @@
 
     python3 check_relays.py            # needs a desktop (VNC), not a plain SSH session
 
-K1 (GPIO23) drives actuator wire M+ and K2 (GPIO22) drives M-: K1 alone moves the actuators in
-direction A, K2 alone in direction B, both off stops them. K3 (GPIO24) switches the 12 V buzzer.
+K1 (GPIO24) drives actuator wire M+ and K2 (GPIO23) drives M-: K1 alone moves the actuators in
+direction A, K2 alone in direction B, both off stops them. K3 (GPIO25) switches the 12 V buzzer.
 The actuators move only while a direction button is held, and stop after MAX_RUN seconds anyway.
 Reversing switches both relays off and waits REVERSE_GAP before the other one comes on.
-Closing the window or Ctrl-C switches every relay off. Wiring: PCB/README.md.
+Closing the window or Ctrl-C switches every relay off. Board: PCB/README.md (its GPIO table
+still lists the earlier pins 23/22/24).
 """
 
 import signal
@@ -16,7 +17,7 @@ import tkinter as tk
 
 from gpiozero import OutputDevice
 
-M_PLUS, M_MINUS, BUZZER = 23, 22, 24  # BCM GPIO numbers of K1, K2, K3 (PCB/README.md)
+M_PLUS, M_MINUS, BUZZER = 24, 23, 25  # BCM GPIO numbers of K1, K2, K3 (as wired)
 REVERSE_GAP = 0.1                      # s with both actuator relays off before a direction starts
 MAX_RUN = 15.0                         # s; a held button stops after this
 BEEP = 0.5                             # s
